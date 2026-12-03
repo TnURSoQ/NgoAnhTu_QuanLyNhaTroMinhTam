@@ -401,9 +401,14 @@ class PaymentNotice(models.Model):
         CHO_XAC_NHAN = 'cho_xac_nhan', 'Chờ xác nhận'
         DA_XAC_NHAN = 'da_xac_nhan', 'Đã xác nhận'
         TU_CHOI = 'tu_choi', 'Từ chối'
+        DA_HUY = 'da_huy', 'Đã hủy yêu cầu'
 
     invoice = models.ForeignKey(Invoice, on_delete=models.CASCADE, related_name='payment_notices')
     tenant = models.ForeignKey(Tenant, on_delete=models.PROTECT, related_name='payment_notices')
+    method = models.CharField('Hình thức thanh toán', max_length=20,
+                              choices=[(Payment.Method.TIEN_MAT, 'Tiền mặt'),
+                                       (Payment.Method.CHUYEN_KHOAN, 'Chuyển khoản')],
+                              default=Payment.Method.CHUYEN_KHOAN)
     amount = DongField('Số tiền đã chuyển', null=True, blank=True, validators=[MinValueValidator(1)])
     note = models.TextField('Ghi chú', blank=True, default='')
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.CHO_XAC_NHAN)
@@ -424,3 +429,53 @@ class PaymentNotice(models.Model):
 
     def __str__(self):
         return f'Báo chuyển khoản #{self.pk} · {self.invoice}'
+
+
+class TransferIntent(models.Model):
+    """Stable, unguessable invoice reference, scoped to environment and receiver."""
+    invoice = models.ForeignKey(Invoice, on_delete=models.CASCADE, related_name='transfer_intents')
+    mode = models.CharField(max_length=10)
+    code = models.CharField(max_length=24, unique=True)
+    account_number = models.CharField(max_length=50)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['invoice', 'mode', 'account_number'],
+                                               name='unique_invoice_transfer_receiver')]
+
+
+class SePayTransaction(models.Model):
+    class Status(models.TextChoices):
+        PAID = 'paid', 'Đã ghi nhận'
+        REVIEW = 'review', 'Cần đối soát'
+        IGNORED = 'ignored', 'Không ghi nhận'
+
+    mode = models.CharField(max_length=10)
+    transaction_id = models.PositiveBigIntegerField()
+    account_number = models.CharField(max_length=50)
+    reference_code = models.CharField(max_length=150, blank=True)
+    amount = models.DecimalField(max_digits=18, decimal_places=0)
+    transaction_date = models.DateTimeField()
+    content = models.TextField(blank=True)
+    payload = models.JSONField()
+    reservation = models.ForeignKey('rooms.RoomReservation', on_delete=models.PROTECT, null=True, blank=True,
+                                     related_name='bank_events')
+    invoice = models.ForeignKey(Invoice, on_delete=models.PROTECT, null=True, blank=True,
+                                related_name='sepay_transactions')
+    payment = models.OneToOneField(Payment, on_delete=models.PROTECT, null=True, blank=True,
+                                   related_name='sepay_transaction')
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.REVIEW)
+    reason = models.CharField(max_length=255, blank=True)
+    received_at = models.DateTimeField(auto_now_add=True)
+    processed_at = models.DateTimeField(null=True, blank=True)
+    processed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT,
+                                     null=True, blank=True, related_name='processed_sepay_transactions')
+    resolution_note = models.TextField(blank=True, max_length=1000)
+
+    class Meta:
+        ordering = ['-received_at', '-pk']
+        constraints = [
+            models.UniqueConstraint(fields=['mode', 'transaction_id'], name='unique_sepay_transaction'),
+            models.UniqueConstraint(fields=['mode', 'account_number', 'reference_code'],
+                                    condition=~models.Q(reference_code=''), name='unique_sepay_bank_reference'),
+        ]

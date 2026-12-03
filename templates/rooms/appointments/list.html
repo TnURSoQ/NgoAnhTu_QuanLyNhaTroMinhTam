@@ -1,57 +1,51 @@
-{% extends 'base.html' %}
-{% block title %}Lịch hẹn xem phòng · Nhà trọ Minh Tâm{% endblock %}
+{% extends 'base.html' %}{% load static %}
+{% block title %}Lịch hẹn · Nhà trọ Minh Tâm{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/appointment-calendar.css' %}?v=20261203-1">{% endblock %}
 {% block content %}
-<div class="page-head">
-  <div><h1>Lịch hẹn xem phòng</h1><p class="text-muted mb-0">Khách đặt lịch từ trang xem phòng công khai. Xác nhận, đổi lịch hoặc chốt thuê tại đây.</p></div>
-</div>
-
-<section class="soft-card p-3 p-md-4 mb-4">
-  <div class="section-head"><h2>Lịch dẫn khách xem phòng</h2></div>
-  <form method="get" class="d-flex flex-wrap align-items-end gap-2 mb-3"><input type="hidden" name="status" value="{{ status }}"><input type="hidden" name="q" value="{{ q }}"><div><label class="form-label" for="calendar_date">Ngày xem</label><input class="form-control" type="date" id="calendar_date" name="calendar_date" value="{{ calendar_date|date:'Y-m-d' }}"></div><button class="btn btn-outline-brand" type="submit">Xem lịch ngày</button></form>
-  <p class="small text-muted">Mỗi lượt 30 phút; một khung giờ chỉ xác nhận cho một lịch trong toàn nhà trọ.</p>
-  {% for booked in calendar_items %}<a class="appointment-calendar-item" href="{% url 'appointment_detail' booked.pk %}"><strong>{{ booked.time_label }}</strong><span>P.{{ booked.room.room_number }} · {{ booked.visitor_name }}</span></a>{% empty %}<p class="text-muted mb-0">Chưa có lịch đã xác nhận trong ngày này.</p>{% endfor %}
+<div class="appointment-calendar-page">
+<header class="page-head"><div><h1>Lịch hẹn</h1><p class="text-muted mb-0">Theo dõi lịch xem phòng và ngày giờ nhận phòng trong cùng một lịch.</p></div><a class="btn btn-outline-brand" href="{% url 'appointments_print' %}?date={{ calendar_date|date:'Y-m-d' }}" target="_blank" rel="noopener">In lịch ngày</a></header>
+<section class="cal-summary" aria-label="Tình hình lịch hẹn hiện tại">
+  <a href="{% querystring status='cho_xac_nhan' calendar_date=None q=None room=None page=None %}"><span><i class="bi bi-hourglass-split" aria-hidden="true"></i> Chờ xác nhận</span><strong>{{ counts.cho_xac_nhan }}</strong></a>
+  <a href="{% querystring status='da_xac_nhan' calendar_date=None q=None room=None page=None %}"><span><i class="bi bi-calendar2-check" aria-hidden="true"></i> Đã xác nhận</span><strong>{{ counts.da_xac_nhan }}</strong></a>
+  <a href="{% querystring status='needs_outcome' calendar_date=None q=None room=None page=None %}" class="{% if counts.needs_outcome %}cal-summary-attention{% endif %}"><span><i class="bi bi-clipboard-check" aria-hidden="true"></i> Chờ cập nhật kết quả</span><strong>{{ counts.needs_outcome }}</strong></a>
+  <a href="{% querystring calendar_date=today|date:'Y-m-d' calendar_month=today_month status=None q=None room=None page=None %}#calendarDay"><span><i class="bi bi-calendar-event" aria-hidden="true"></i> Lịch hẹn hôm nay</span><strong>{{ counts.today }}</strong></a>
 </section>
 
-<form method="get" class="toolbar">
-  <input type="hidden" name="status" value="{{ status }}">
-  <div class="input-icon flex-grow-1"><i class="bi bi-search"></i>
-    <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Tìm mã, tên khách, điện thoại, email hoặc số phòng...">
-  </div>
-  <button type="submit" class="btn btn-outline-brand">Tìm</button>
-</form>
+<div class="cal-layout"><section class="soft-card cal-board">
+  <form method="get" class="cal-filters"><input type="hidden" name="calendar_month" value="{{ month_value }}">
+    <div class="cal-search"><label class="visually-hidden" for="calendarSearch">Tìm lịch hẹn</label><i class="bi bi-search" aria-hidden="true"></i><input id="calendarSearch" type="search" name="q" class="form-control" value="{{ q }}" placeholder="Mã lịch, tên khách, số phòng, điện thoại..."></div>
+    <div><label class="visually-hidden" for="calendarRoom">Phòng</label><select id="calendarRoom" name="room" class="form-select"><option value="">Tất cả phòng</option>{% for room in calendar_rooms %}<option value="{{ room.pk }}" {% if room.pk == room_id %}selected{% endif %}>P.{{ room.room_number }}</option>{% endfor %}</select></div>
+    <div><label class="visually-hidden" for="calendarStatus">Trạng thái</label><select id="calendarStatus" name="status" class="form-select"><option value="">Tất cả trạng thái</option>{% for key,label in status_choices %}<option value="{{ key }}" {% if key == status %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <button class="btn btn-outline-brand">Lọc</button>
+    {% if q or status or room_id %}<a class="cal-clear" href="{% querystring q=None status=None room=None page=None %}">Xóa lọc</a>{% endif %}
+  </form>
 
-<div class="filter-tabs">
-  <a class="filter-tab {% if not status %}active{% endif %}" href="{% querystring status=None %}">Tất cả <span>{{ counts.all }}</span></a>
-  <a class="filter-tab {% if status == 'cho_xac_nhan' %}active{% endif %}" href="{% querystring status='cho_xac_nhan' %}">Chờ xác nhận <span>{{ counts.cho_xac_nhan }}</span></a>
-  <a class="filter-tab {% if status == 'da_xac_nhan' %}active{% endif %}" href="{% querystring status='da_xac_nhan' %}">Đã xác nhận <span>{{ counts.da_xac_nhan }}</span></a>
-  <a class="filter-tab {% if status == 'da_xem' %}active{% endif %}" href="{% querystring status='da_xem' %}">Đã xem <span>{{ counts.da_xem }}</span></a>
-  <a class="filter-tab {% if status == 'da_chot' %}active{% endif %}" href="{% querystring status='da_chot' %}">Đã chốt <span>{{ counts.da_chot }}</span></a>
-  <a class="filter-tab {% if status == 'huy' %}active{% endif %}" href="{% querystring status='huy' %}">Đã hủy <span>{{ counts.huy }}</span></a>
-</div>
-
-{% if items %}
-<div class="row g-3">
-  {% for a in items %}
-  <div class="col-12 col-md-6 col-xl-4">
-    <a class="soft-card person-card d-block text-decoration-none h-100" href="{% url 'appointment_detail' a.pk %}">
-      <div class="d-flex justify-content-between align-items-start gap-2">
-        <div><strong class="fs-5">{{ a.code }}</strong><div class="text-muted small fw-semibold">Phòng P.{{ a.room.room_number }}</div></div>
-        <span class="pill pill-{{ a.tone }}">{{ a.get_status_display }}</span>
-      </div>
-      <div class="mt-3 fw-bold"><i class="bi bi-person"></i> {{ a.visitor_name }}</div>
-      <div class="text-muted fw-semibold"><i class="bi bi-telephone"></i> {{ a.visitor_phone }}</div>
-      {% if a.visitor_email %}<div class="text-muted small text-break"><i class="bi bi-envelope"></i> {{ a.visitor_email }}</div>{% endif %}
-      <div class="mt-2 fw-semibold"><i class="bi bi-calendar3"></i> {{ a.appointment_date|date:"d/m/Y" }} · {{ a.get_slot_display }}</div>
-      <div class="small {% if a.start_time %}fw-bold{% else %}text-muted{% endif %} mt-1"><i class="bi bi-clock"></i> {{ a.time_label }}</div>
-      {% if a.appointment_date < today and a.status == 'cho_xac_nhan' or a.appointment_date < today and a.status == 'da_xac_nhan' %}<div class="small text-danger fw-bold mt-1">Đã quá ngày hẹn</div>{% endif %}
-    </a>
+  <div class="cal-month-head"><div><h2>Tháng {{ calendar_month.month }}/{{ calendar_month.year }}</h2><p>{{ month_count }} lịch trong tháng{% if q or status or room_id %} · Đã áp dụng bộ lọc{% endif %}</p></div>
+    <nav class="cal-navigation" aria-label="Chuyển tháng">
+      <a class="btn btn-outline-brand cal-today" href="{% querystring calendar_month=today_month calendar_date=today|date:'Y-m-d' page=None %}">Hôm nay</a>
+      {% if previous_month %}<a class="cal-nav-button" href="{% querystring calendar_month=previous_month calendar_date=None page=None %}" aria-label="Tháng trước"><i class="bi bi-chevron-left" aria-hidden="true"></i></a>{% else %}<span class="cal-nav-button" aria-disabled="true"><i class="bi bi-chevron-left" aria-hidden="true"></i></span>{% endif %}
+      {% if next_month %}<a class="cal-nav-button" href="{% querystring calendar_month=next_month calendar_date=None page=None %}" aria-label="Tháng sau"><i class="bi bi-chevron-right" aria-hidden="true"></i></a>{% else %}<span class="cal-nav-button" aria-disabled="true"><i class="bi bi-chevron-right" aria-hidden="true"></i></span>{% endif %}
+      <form method="get" class="cal-month-jump"><input type="hidden" name="q" value="{{ q }}"><input type="hidden" name="status" value="{{ status }}"><input type="hidden" name="room" value="{{ room_id|default_if_none:'' }}"><label for="calendarMonth" class="visually-hidden">Chọn tháng</label><input id="calendarMonth" class="form-control" type="month" name="calendar_month" value="{{ month_value }}" min="2000-01" max="2100-12"><button class="btn btn-outline-brand" aria-label="Chuyển đến tháng đã chọn">Đi</button></form>
+    </nav>
   </div>
-  {% endfor %}
+  {% if calendar_error %}<div class="alert alert-warning small" role="alert">{{ calendar_error }}</div>{% endif %}
+  <p class="cal-hint"><i class="bi bi-info-circle" aria-hidden="true"></i> Lượt xem phòng 30 phút. Lịch nhận phòng có màu tím; yêu cầu chưa đủ cọc chưa giữ phòng. Chọn một ngày để xem toàn bộ lịch và thao tác bên dưới.</p>
+  <table class="cal-month-table"><caption class="visually-hidden">Lịch xem phòng tháng {{ calendar_month.month }}/{{ calendar_month.year }}. Chọn ngày hoặc lịch hẹn để xem chi tiết.</caption><thead><tr><th scope="col">Thứ 2</th><th scope="col">Thứ 3</th><th scope="col">Thứ 4</th><th scope="col">Thứ 5</th><th scope="col">Thứ 6</th><th scope="col">Thứ 7</th><th scope="col">CN</th></tr></thead><tbody>
+  {% for week in calendar_weeks %}<tr>{% for day in week %}<td class="{% if not day.in_month %}cal-other-month{% endif %} {% if day.is_today %}cal-is-today{% endif %} {% if day.is_selected %}cal-selected{% endif %}">
+    {% if day.valid_year %}<a class="cal-day-pick" href="{% querystring calendar_date=day.date|date:'Y-m-d' calendar_month=day.month page=None %}#calendarDay" aria-label="Ngày {{ day.date|date:'d/m/Y' }}: {{ day.count }} lịch hẹn" {% if day.is_selected %}aria-current="date"{% endif %}><span class="cal-day-number">{{ day.date.day }}</span>{% if day.is_today %}<span class="cal-today-label">Hôm nay</span>{% endif %}<span class="cal-day-mobile">{% if day.count %}<span class="cal-day-dots" aria-hidden="true">{% for event in day.events %}<i class="cal-dot-{{ event.calendar_status }}"></i>{% endfor %}</span><small>{{ day.count }} lịch</small>{% endif %}</span></a>{% else %}<span class="cal-day-pick cal-day-disabled">{{ day.date.day }}</span>{% endif %}
+    <ul class="cal-events">{% for event in day.events %}<li><a class="cal-event cal-event-{{ event.calendar_status }} {% if event.arrival_status == "cancelled" or event.arrival_status == "expired" %}cal-arrival-closed{% endif %} {% if event.needs_outcome %}cal-needs-outcome{% endif %}" href="{{ event.detail_url }}" title="{{ event.code }} · {{ event.visitor_name }} · {{ event.calendar_label }}{% if event.needs_outcome %} · Chờ cập nhật kết quả{% endif %}"><strong>{{ event.short_time }} · P.{{ event.room.room_number }}</strong><span>{% if event.is_arrival %}Nhận phòng · {% endif %}{{ event.visitor_name }}</span>{% if event.needs_outcome %}<i class="bi bi-exclamation-circle" aria-label="Chờ cập nhật kết quả"></i>{% endif %}</a></li>{% endfor %}</ul>
+    {% if day.extra %}<a class="cal-extra" href="{% querystring calendar_date=day.date|date:'Y-m-d' calendar_month=day.month page=None %}#calendarDay">+{{ day.extra }} lịch khác</a>{% endif %}
+  </td>{% endfor %}</tr>{% endfor %}
+  </tbody></table>
+  <ul class="cal-legend" aria-label="Màu trạng thái lịch hẹn">{% for entry in status_legend %}<li><i class="cal-dot-{{ entry.key }}" aria-hidden="true"></i>{{ entry.label }}</li>{% endfor %}</ul>
+</section>
+
+<section class="soft-card cal-agenda" id="calendarDay" tabindex="-1"><div class="cal-agenda-head"><div><h2>{% if list_mode %}Lịch hẹn phù hợp{% else %}Lịch ngày {{ calendar_date|date:'d/m/Y' }}{% endif %}</h2><p>{% if list_mode %}{{ results_page.paginator.count }} kết quả · Trên tất cả các ngày{% else %}{{ calendar_items|length }} lịch{% if q or status or room_id %} · Theo bộ lọc đang chọn{% endif %}{% endif %}</p></div>{% if list_mode %}<a href="{% querystring calendar_date=calendar_date|date:'Y-m-d' page=None %}#calendarDay" class="cal-clear">Chỉ xem ngày đã chọn</a>{% endif %}</div>
+  {% if list_mode %}{% for a in results_page %}{% include 'rooms/appointments/_calendar_agenda_item.html' %}{% empty %}<p class="cal-empty">Không có lịch hẹn nào phù hợp. Hãy thử xóa bộ lọc.</p>{% endfor %}
+    {% if results_page.has_other_pages %}<nav class="cal-pagination" aria-label="Phân trang lịch hẹn">{% if results_page.has_previous %}<a href="{% querystring page=results_page.previous_page_number %}#calendarDay">Trước</a>{% endif %}<span>Trang {{ results_page.number }} / {{ results_page.paginator.num_pages }}</span>{% if results_page.has_next %}<a href="{% querystring page=results_page.next_page_number %}#calendarDay">Sau</a>{% endif %}</nav>{% endif %}
+  {% else %}{% for a in calendar_items %}{% include 'rooms/appointments/_calendar_agenda_item.html' %}{% empty %}<div class="cal-empty"><i class="bi bi-calendar2-check" aria-hidden="true"></i><p>Không có lịch hẹn{% if q or status or room_id %} phù hợp{% endif %} trong ngày này.</p></div>{% endfor %}{% endif %}
+</section>
 </div>
-{% else %}
-<div class="soft-card p-5 text-center text-muted">
-  <div class="fs-1">📅</div>
-  <p class="mb-0">{% if counts.all %}Không có lịch hẹn nào phù hợp.{% else %}Chưa có khách nào đặt lịch xem phòng.{% endif %}</p>
+<details class="cal-rules"><summary>Quy tắc xử lý lịch hẹn</summary><ul><li><strong>Chưa xác nhận:</strong> kết thúc buổi khách yêu cầu thì hết hạn xác nhận, có email thông báo để khách đặt lại.</li><li><strong>Đã xác nhận:</strong> hết lượt xem 30 phút thì chờ chủ trọ ghi nhận đã xem hoặc không đến.</li><li><strong>Khách hủy:</strong> giờ đã xác nhận được giải phóng ngay. Lịch hủy vẫn được lưu lại.</li><li><strong>Hẹn lại:</strong> lịch còn mở có thể đổi sang giờ trống; lịch đã đóng thì tạo yêu cầu mới.</li></ul></details>
 </div>
-{% endif %}
 {% endblock %}

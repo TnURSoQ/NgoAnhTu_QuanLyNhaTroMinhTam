@@ -19,7 +19,10 @@ def _date_widget():
 
 
 def free_rooms():
-    return Room.objects.filter(status=Room.Status.TRONG).order_by('floor', 'room_number')
+    from .reservations import active_q
+    from .models import RoomReservation
+    return Room.objects.filter(status=Room.Status.TRONG).exclude(
+        pk__in=RoomReservation.objects.filter(active_q()).values('room_id')).order_by('floor', 'room_number')
 
 
 class ContractCreateForm(BootstrapFormMixin, forms.Form):
@@ -43,23 +46,32 @@ class ContractCreateForm(BootstrapFormMixin, forms.Form):
                                              help_text='Giá tháng × số ngày từ ngày nhận phòng đến cuối tháng / số ngày trong tháng.')
     services = forms.ModelMultipleChoiceField(label='Dịch vụ sử dụng', queryset=Service.objects.all(),
                                                required=False, widget=forms.CheckboxSelectMultiple,
-                                               help_text='Chỉ các dịch vụ được chọn mới được đưa vào nháp hằng tháng.')
+                                               help_text='Tích dịch vụ sử dụng; bỏ tích nếu không thu. Mỗi dịch vụ được chọn tính 1 lần/phòng/tháng khi lập hóa đơn.')
     deposit_paid = MoneyField(label='Tiền cọc đã thực thu khi nhận phòng (đ)', min_value=0, required=False,
                               initial=0, help_text='Chỉ nhập khi đã nhận tiền. Để 0 nếu khách chưa nộp cọc.')
     deposit_method = forms.ChoiceField(label='Hình thức thu cọc', required=False,
                                        choices=[('cash', 'Tiền mặt'), ('bank', 'Chuyển khoản')], initial='cash')
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, reservation=None, **kwargs):
         super().__init__(*args, **kwargs)
+        self.reservation = reservation
         if not water_is_metered():
             self.fields.pop('initial_water')
         self.fields['room'].queryset = free_rooms()
+        if reservation and reservation.status in ('held','arrived'):
+            self.fields['room'].queryset = Room.objects.filter(pk=reservation.room_id)
+            self.initial['room'] = reservation.room_id
+            self.initial['monthly_rent'] = reservation.quoted_monthly_rent
+            self.fields['deposit_paid'].help_text = 'Chỉ nhập số cọc thu thêm; 300.000đ đặt phòng sẽ tự chuyển vào cọc hợp đồng.'
         eligible = Tenant.objects.exclude(
             contract_tenants__contract__status=Contract.Status.HIEU_LUC).order_by('full_name')
         self.fields['tenants'].queryset = eligible
         self.fields['representative'].queryset = eligible
         self.fields['start_date'].initial = timezone.localdate()
-        self.fields['services'].initial = list(Service.objects.values_list('pk', flat=True))
+        self.fields['services'].queryset = Service.objects.order_by('name', 'pk')
+        self.fields['services'].label_from_instance = lambda service: (
+            f'{service.name} · {services.money(service.unit_price)} đ/phòng/tháng')
+        self.fields['services'].initial = list(self.fields['services'].queryset.values_list('pk', flat=True))
 
     def clean(self):
         cleaned = super().clean()
@@ -68,7 +80,8 @@ class ContractCreateForm(BootstrapFormMixin, forms.Form):
             return cleaned
         errors = services.contract_errors(
             room, list(cleaned.get('tenants') or []), cleaned.get('representative'),
-            cleaned.get('start_date'), cleaned.get('end_date'), cleaned.get('deposit'))
+            cleaned.get('start_date'), cleaned.get('end_date'), cleaned.get('deposit'),
+            reservation_id=self.reservation.pk if self.reservation else None)
         if errors:
             raise ValidationError(errors)
         if water_is_metered() and (cleaned.get('initial_electric') is None) != (cleaned.get('initial_water') is None):

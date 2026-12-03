@@ -23,15 +23,18 @@ def _party_contracts(user):
 
 def due_queryset(user):
     today = timezone.localdate()
+    # Date casts are midnight in the database connection's UTC timezone. The
+    # property's reminder milestones start at midnight in Vietnam (UTC+7).
+    local_midnight = Cast('end_date', DateTimeField()) - timezone.localtime().utcoffset()
     return _party_contracts(user).filter(status=Contract.Status.HIEU_LUC,
         end_date__lte=today + timedelta(days=30)).order_by().annotate(
         title=Case(When(end_date__lt=today, then=Value('Hợp đồng đã hết hạn – cần xử lý')),
             When(end_date__lte=today + timedelta(days=7), then=Value('Hợp đồng sắp hết hạn trong 7 ngày')),
             default=Value('Hợp đồng sắp hết hạn trong 30 ngày'), output_field=CharField()),
         reminder_stage_time=Case(
-            When(end_date__lt=today, then=Cast('end_date', DateTimeField()) + timedelta(days=1)),
-            When(end_date__lte=today + timedelta(days=7), then=Cast('end_date', DateTimeField()) - timedelta(days=7)),
-            default=Cast('end_date', DateTimeField()) - timedelta(days=30), output_field=DateTimeField()),
+            When(end_date__lt=today, then=local_midnight + timedelta(days=1)),
+            When(end_date__lte=today + timedelta(days=7), then=local_midnight - timedelta(days=7)),
+            default=local_midnight - timedelta(days=30), output_field=DateTimeField()),
         notification_content=Concat(Value('Phòng '), F('room__room_number'), Value(' · Hạn hợp đồng: '),
                                     Cast('end_date', CharField()), output_field=TextField())).annotate(
         # A short renewal can have an earlier 7-day milestone than the previous

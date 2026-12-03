@@ -78,6 +78,7 @@ def owner_notification_feed(user, unread_only=False):
     from django.db.models.functions import Concat
     from billing.models import PaymentNotice
     from rooms.models import ViewingAppointment
+    from rooms.appointment_schedule import expired_pending_q
 
     fields = ('id', 'title', 'notification_kind', 'notification_time',
               'notification_content', 'notification_expected', 'target_id', 'is_unread')
@@ -90,7 +91,7 @@ def owner_notification_feed(user, unread_only=False):
         notification_expected=Value(None, output_field=DateField()), target_id=F('pk'),
     ).values(*fields)
     appointments = _with_unread_state(
-        ViewingAppointment.objects.filter(status=ViewingAppointment.Status.CHO_XAC_NHAN), user.pk,
+        ViewingAppointment.objects.filter(status=ViewingAppointment.Status.CHO_XAC_NHAN).exclude(expired_pending_q()), user.pk,
         'owner_appointment', 'created_at', unread_only).order_by().annotate(
         title=Value('Lịch hẹn xem phòng mới', output_field=CharField()),
         notification_kind=Value('owner_appointment', output_field=CharField()),
@@ -113,7 +114,8 @@ def owner_notification_feed(user, unread_only=False):
     transfers = _with_unread_state(
         PaymentNotice.objects.filter(status=PaymentNotice.Status.CHO_XAC_NHAN), user.pk,
         'owner_transfer', 'created_at', unread_only).order_by().annotate(
-        title=Value('Báo chuyển khoản chờ xác nhận', output_field=CharField()),
+        title=Case(When(method='tien_mat', then=Value('Yêu cầu thanh toán tiền mặt')),
+                   default=Value('Báo chuyển khoản chờ xác nhận'), output_field=CharField()),
         notification_kind=Value('owner_transfer', output_field=CharField()),
         notification_time=F('created_at'),
         notification_content=Concat(Value('Phòng '), F('invoice__contract__room__room_number'), Value(' · '),

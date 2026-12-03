@@ -5,7 +5,7 @@
   const money = value => `${new Intl.NumberFormat('vi-VN').format(value)} đ`;
   const compact = new Intl.NumberFormat('vi-VN', {notation: 'compact', maximumFractionDigits: 1});
   const percent = new Intl.NumberFormat('vi-VN', {maximumFractionDigits: 1});
-  const colors = {cash: '#b9563a', bank: '#5d8776', rooms: ['#5d8776', '#93afc8', '#d5a253'],
+  const colors = {cash: '#b9563a', bank: '#5d8776', rooms: ['#5d8776', '#93afc8', '#d5a253', '#9787a8'],
     debt: ['#5d8776', '#bda15b', '#cf9259', '#c66f4c', '#b94e4e']};
   const tooltip = document.createElement('div');
   tooltip.className = 'report-chart-tooltip';

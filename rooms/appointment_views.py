@@ -1,59 +1,35 @@
 from django.contrib import messages
 from django.core.exceptions import ValidationError
-from django import forms
 from django.shortcuts import get_object_or_404, redirect, render
-from django.utils import timezone
 from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_GET
+from django.views.decorators.cache import never_cache
 
 from accounts.decorators import owner_required
-from accounts.text import normalize
 from .models import AppointmentEmail as Mail, ViewingAppointment as VA
 from .public_forms import AppointmentEmailForm, ConfirmAppointmentForm, RescheduleForm
 from . import appointment_services
 from .appointment_services import TRANSITIONS
 from .appointment_emails import configuration_problem, dispatch_safely, preview_mode
 from .services import is_free
-from .appointment_schedule import has_started
-
-STATUS_TONE = {
-    VA.Status.CHO_XAC_NHAN: 'amber', VA.Status.DA_XAC_NHAN: 'sky', VA.Status.DA_XEM: 'lavender',
-    VA.Status.DA_CHOT: 'mint', VA.Status.HUY: 'gray',
-}
-
+from .appointment_schedule import has_ended, has_started
+from .appointment_calendar import STATUS_TONE, calendar_context
 
 @owner_required
+@never_cache
+@require_GET
 def appointment_list(request):
-    items = list(VA.objects.select_related('room').order_by('appointment_date', 'start_time', 'id'))
-    for a in items:
-        a.tone = STATUS_TONE[a.status]
-    counts = {'all': len(items)}
-    for key, _ in VA.Status.choices:
-        counts[key] = sum(1 for a in items if a.status == key)
-
-    status = request.GET.get('status', '')
-    if status not in dict(VA.Status.choices):
-        status = ''
-    q = request.GET.get('q', '').strip()
-    shown = [a for a in items if not status or a.status == status]
-    if q:
-        nq = normalize(q)
-        digits = ''.join(c for c in q if c.isdigit())
-        shown = [a for a in shown if nq in normalize(a.visitor_name) or nq in normalize(a.code)
-                 or (digits and digits in a.visitor_phone) or nq in normalize(a.room.room_number)
-                 or nq in normalize(a.visitor_email)]
-    try:
-        calendar_date = forms.DateField().clean(request.GET.get('calendar_date')) or timezone.localdate()
-    except ValidationError:
-        calendar_date = timezone.localdate()
-    calendar_items = [a for a in items if a.status == VA.Status.DA_XAC_NHAN and a.appointment_date == calendar_date]
-    return render(request, 'rooms/appointments/list.html', {
-        'items': shown, 'counts': counts, 'status': status, 'q': q, 'today': timezone.localdate(),
-        'calendar_date': calendar_date, 'calendar_items': calendar_items,
-    })
+    appointment_services.expire_pending_appointments()
+    from .reservations import expire_reservations
+    expire_reservations()
+    return render(request, 'rooms/appointments/list.html', calendar_context(request.GET))
 
 
 @owner_required
+@never_cache
+@require_GET
 def appointment_detail(request, pk):
+    appointment_services.expire_pending_appointments(appointment_id=pk)
     appointment = get_object_or_404(VA.objects.select_related('room'), pk=pk)
     return _detail_response(request, appointment)
 
@@ -66,6 +42,8 @@ def _detail_response(request, appointment, confirmation_form=None, reschedule_fo
         'actions': [action for action in TRANSITIONS.get(appointment.status, []) if action[0] != VA.Status.DA_XAC_NHAN],
         'can_confirm': appointment.status == VA.Status.CHO_XAC_NHAN,
         'can_mark_seen': has_started(appointment),
+        'can_mark_no_show': has_ended(appointment),
+        'needs_outcome': appointment.needs_outcome,
         'confirmation_form': confirmation_form or ConfirmAppointmentForm(appointment=appointment),
         'can_reschedule': appointment.status in (VA.Status.CHO_XAC_NHAN, VA.Status.DA_XAC_NHAN),
         'reschedule_form': reschedule_form or RescheduleForm(appointment=appointment, initial={
@@ -84,6 +62,7 @@ def _detail_response(request, appointment, confirmation_form=None, reschedule_fo
 @owner_required
 @require_POST
 def appointment_set_status(request, pk):
+    appointment_services.expire_pending_appointments(appointment_id=pk)
     appointment = get_object_or_404(VA, pk=pk)
     confirmation = None
     start = None
@@ -94,7 +73,7 @@ def appointment_set_status(request, pk):
         start = confirmation.cleaned_data['start_time']
     try:
         appointment, changed = appointment_services.change_status(appointment.pk, request.POST.get('status', ''),
-                                                                 request.POST.get('owner_note', ''), start_time=start)
+                                                                 request.POST.get('owner_note', ''), start_time=start, actor=request.user)
     except ValidationError as error:
         if confirmation is not None:
             confirmation.add_error('start_time', error)
@@ -111,6 +90,7 @@ def appointment_set_status(request, pk):
 @owner_required
 @require_POST
 def appointment_reschedule(request, pk):
+    appointment_services.expire_pending_appointments(appointment_id=pk)
     appointment = get_object_or_404(VA, pk=pk)
     if appointment.status not in (VA.Status.CHO_XAC_NHAN, VA.Status.DA_XAC_NHAN):
         messages.error(request, 'Lịch hẹn này không đổi ngày được nữa.')

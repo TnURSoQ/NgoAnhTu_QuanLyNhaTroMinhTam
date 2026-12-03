@@ -5,18 +5,19 @@ from django.utils import timezone
 
 from .models import AppointmentEmail as Mail, Contract, Room, ViewingAppointment as VA
 from .appointment_emails import queue_email
-from .appointment_schedule import has_started, lock_calendar, validate_start
+from .appointment_schedule import expired_pending_q, has_ended, has_started, lock_calendar, validate_start
 
 
 TRANSITIONS = {
     VA.Status.CHO_XAC_NHAN: [(VA.Status.DA_XAC_NHAN, 'Xác nhận lịch hẹn', 'btn-primary'),
                              (VA.Status.HUY, 'Hủy lịch', 'btn-outline-brand text-danger')],
     VA.Status.DA_XAC_NHAN: [(VA.Status.DA_XEM, 'Khách đã xem phòng', 'btn-primary'),
+                            (VA.Status.KHONG_DEN, 'Ghi nhận khách không đến', 'btn-outline-brand text-danger'),
                             (VA.Status.HUY, 'Hủy lịch', 'btn-outline-brand text-danger')],
     VA.Status.DA_XEM: [(VA.Status.HUY, 'Hủy lịch', 'btn-outline-brand text-danger')],
 }
 STATUS_EVENTS = {VA.Status.DA_XAC_NHAN: Mail.Event.CONFIRMED, VA.Status.HUY: Mail.Event.CANCELLED,
-                 VA.Status.DA_XEM: Mail.Event.VISITED}
+                 VA.Status.DA_XEM: Mail.Event.VISITED, VA.Status.KHONG_DEN: Mail.Event.NO_SHOW}
 
 
 def _available(room):
@@ -42,9 +43,11 @@ def book_appointment(room, data):
 
 
 @transaction.atomic
-def change_status(pk, new_status, note='', *, start_time=None):
+def change_status(pk, new_status, note='', *, start_time=None, actor=None):
     lock_calendar()
     appointment = VA.objects.select_for_update().select_related('room').get(pk=pk)
+    if appointment.status == VA.Status.CHO_XAC_NHAN and has_ended(appointment):
+        raise ValidationError('Yêu cầu đã hết hạn xác nhận. Hãy mời khách đặt lịch mới trong tương lai.')
     if new_status == appointment.status:
         return appointment, False
     if new_status not in {s for s, _, _ in TRANSITIONS.get(appointment.status, [])}:
@@ -60,13 +63,23 @@ def change_status(pk, new_status, note='', *, start_time=None):
         appointment.cancellation_reason = note
     if new_status == VA.Status.DA_XEM and not has_started(appointment):
         raise ValidationError('Chưa tới giờ hẹn, chưa thể ghi nhận khách đã xem phòng.')
+    if new_status == VA.Status.KHONG_DEN:
+        from accounts.permissions import is_owner
+        if not actor or not is_owner(actor):
+            raise ValidationError('Chỉ chủ trọ được xác nhận kết quả khách không đến.')
+        if not has_ended(appointment):
+            raise ValidationError('Chưa kết thúc lượt xem, chưa thể ghi nhận khách không đến.')
+        if not note:
+            raise ValidationError('Nhập ghi chú sau khi kiểm tra và liên hệ khách trước khi ghi nhận không đến.')
+        appointment.outcome_at, appointment.outcome_by, appointment.outcome_note = timezone.now(), actor, note
     if new_status == VA.Status.DA_XAC_NHAN:
         _available(appointment.room)
         appointment.start_time = validate_start(appointment.appointment_date, appointment.slot, start_time, pk)
     appointment.status = new_status
     if note:
         appointment.owner_note = note
-    appointment.save(update_fields=['status', 'owner_note', 'start_time', 'cancelled_by', 'cancelled_at', 'cancellation_reason'])
+    appointment.save(update_fields=['status', 'owner_note', 'start_time', 'cancelled_by', 'cancelled_at', 'cancellation_reason',
+                                    'outcome_at', 'outcome_by', 'outcome_note'])
     queue_email(appointment, STATUS_EVENTS[new_status])
     return appointment, True
 
@@ -96,6 +109,8 @@ def cancel_by_guest(code, reason=''):
 def reschedule(pk, data):
     lock_calendar()
     appointment = VA.objects.select_for_update().select_related('room').get(pk=pk)
+    if appointment.status == VA.Status.CHO_XAC_NHAN and has_ended(appointment):
+        raise ValidationError('Yêu cầu cũ đã hết hạn. Hãy mời khách đặt lịch mới để giữ lại lịch sử.')
     if appointment.status not in (VA.Status.CHO_XAC_NHAN, VA.Status.DA_XAC_NHAN):
         raise ValidationError('Lịch hẹn này không đổi ngày được nữa.')
     _available(appointment.room)
@@ -172,3 +187,24 @@ def reconcile_created_contract(pk):
     contract = Contract.objects.filter(pk=pk, status=Contract.Status.HIEU_LUC).first()
     if contract:
         settle_for_contract(contract)
+
+
+def expire_pending_appointments(*, now=None, limit=200, appointment_id=None):
+    """Time-driven closure only; confirmed visits always require a human outcome."""
+    now = now or timezone.now()
+    candidates = VA.objects.filter(expired_pending_q(now))
+    if appointment_id is not None:
+        candidates = candidates.filter(pk=appointment_id)
+    ids = list(candidates.order_by('appointment_date', 'pk').values_list('pk', flat=True)[:limit])
+    if not ids:
+        return 0
+    with transaction.atomic():
+        lock_calendar()
+        expired = list(VA.objects.select_for_update().select_related('room').filter(pk__in=ids).filter(expired_pending_q(now)))
+        for appointment in expired:
+            appointment.status = VA.Status.HET_HAN
+            appointment.outcome_at = now
+            appointment.outcome_note = 'Chưa được xác nhận trước khi kết thúc buổi xem phòng đã yêu cầu.'
+            appointment.save(update_fields=['status', 'outcome_at', 'outcome_note'])
+            queue_email(appointment, Mail.Event.EXPIRED)
+    return len(expired)

@@ -2,7 +2,12 @@ from django import forms
 from django.contrib import admin
 from django.forms.models import BaseInlineFormSet
 
-from .models import Room, Contract, ContractTenant
+from .models import Floor, Room, Contract, ContractTenant
+
+
+@admin.register(Floor)
+class FloorAdmin(admin.ModelAdmin):
+    list_display = ('number',)
 
 
 @admin.register(Room)

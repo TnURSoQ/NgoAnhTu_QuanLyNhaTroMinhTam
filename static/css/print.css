@@ -1,5 +1,18 @@
 * { box-sizing: border-box; }
+html { background:#edf0f2; }
 body { max-width: 1000px; margin: 24px auto; padding: 0 20px; color: #222; background: #fff; font: 11pt/1.5 Arial, sans-serif; }
+body { padding:28px 36px; border:1px solid #d6dce1; box-shadow:0 4px 20px #1b283410; }
+h1 { letter-spacing:.35px; }
+.document-header { display:block; color:#26333d; }
+.document-header strong { letter-spacing:.3px; }
+thead th { background:#eef1f3; color:#26333d; }
+tfoot th { border-top:2px solid #63717b; }
+th, td { font-size:10.5pt; padding:7px 8px; }
+p { orphans:3; widows:3; }
+.selected-document + .selected-document { margin-top:32px; padding-top:24px; border-top:2px solid #8d969c; }
+.selected-document h2 { text-align:left; }
+.contract-key-values th { width:32%; }
+@media screen and (max-width:600px) { body { margin:0; padding:16px; border:0; } table { font-size:9pt; } .print-toolbar { flex-wrap:wrap; } }
 h1 { margin: 24px 0; text-align: center; font-size: 16pt; line-height: 1.4; }
 h2 { margin: 22px 0 10px; font-size: 12pt; }
 p { margin: 8px 0; }
@@ -32,7 +45,9 @@ th { background: #f3f3f3; font-weight: 700; }
 .identity-print-pair figcaption { text-align: center; color: #666; font-size: 8pt; margin-top: 3px; }
 .identity-back-toolbar a { color: #a3422e; }
 @media print {
-  body { max-width: none; margin: 0; padding: 0; }
+  html { background:white; }
+  body { max-width: none; margin: 0; padding: 0; border:0; box-shadow:none; }
+  .selected-document + .selected-document { break-before:page; page-break-before:always; margin-top:0; padding-top:0; border-top:0; }
   .print-toolbar { display: none; }
   h1, h2 { break-after: avoid; }
   tr, .signatures, .photo-grid img { break-inside: avoid; }

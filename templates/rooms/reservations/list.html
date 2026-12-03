@@ -1,0 +1,25 @@
+{% extends 'base.html' %}{% load static %}
+{% block title %}Đặt phòng · {{ SITE_NAME }}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/reservation-owner.css' %}?v=20261202-2">{% endblock %}
+{% block content %}
+<div class="reservation-page">
+  <header class="page-head"><div><h1>Đặt phòng</h1><p class="text-muted mb-0">Theo dõi thông tin đặt phòng, tiền cọc và thời hạn nhận phòng.</p></div></header>
+  <div class="reservation-summary" aria-label="Tình hình đặt phòng">
+    <section class="soft-card"><div><span>Tổng lượt đặt phòng</span><strong>{{ counts.total }}</strong></div><i class="bi bi-journal-text" aria-hidden="true"></i></section>
+    <section class="soft-card"><div><span>Đang giữ phòng / Đã đến</span><strong>{{ counts.active }}</strong></div><i class="bi bi-bookmark-check" aria-hidden="true"></i></section>
+    <section class="soft-card"><div><span>Chờ thanh toán cọc</span><strong>{{ counts.pending }}</strong></div><i class="bi bi-clock" aria-hidden="true"></i></section>
+    <section class="soft-card"><div><span>Đã hủy / Hết hạn</span><strong>{{ counts.cancelled }}</strong></div><i class="bi bi-x-circle" aria-hidden="true"></i></section>
+  </div>
+  <section class="soft-card reservation-list-panel">
+    <div class="reservation-panel-heading"><h2>Danh sách đặt phòng</h2>{% if awaiting_count %}<a class="pill pill-amber text-decoration-none" href="?status=awaiting">{{ awaiting_count }} chờ duyệt thời hạn</a>{% endif %}{% if refund_count %}<span class="pill pill-amber">{{ refund_count }} lượt đặt cần đối chiếu / hoàn cọc</span>{% endif %}</div>
+    <form method="get" class="reservation-filters"><div class="input-icon"><i class="bi bi-search" aria-hidden="true"></i><input name="q" value="{{ q }}" type="search" class="form-control" placeholder="Tìm khách, số điện thoại, phòng hoặc mã đặt" aria-label="Tìm lượt đặt phòng"></div><select name="status" class="form-select" aria-label="Trạng thái đặt phòng"><option value="">Tất cả trạng thái</option>{% for key,label in statuses %}<option value="{{ key }}" {% if key == status %}selected{% endif %}>{{ label }}</option>{% endfor %}</select><button class="btn btn-outline-brand">Lọc</button></form>
+    <div class="table-responsive"><table class="table table-modern reservation-table"><thead><tr><th>Mã đặt</th><th>Khách đặt</th><th>Phòng</th><th>Ngày đặt</th><th>Dự kiến / Hạn nhận phòng</th><th>Cọc đặt phòng</th><th>Trạng thái</th><th><span class="visually-hidden">Chi tiết</span></th></tr></thead><tbody>
+      {% for b in items %}<tr><td class="reservation-code">{{ b.code }}</td><td><strong>{{ b.guest_name }}</strong><small>{{ b.phone }}</small></td><td class="text-nowrap">P.{{ b.room.room_number }}</td><td class="text-nowrap">{{ b.created_at|date:'d/m/Y' }}<small>{{ b.created_at|date:'H:i' }}</small></td><td class="text-nowrap">{% if b.hold_until %}{{ b.hold_until|date:'d/m/Y' }}<small>{{ b.hold_until|date:'H:i' }}</small>{% elif b.planned_arrival_at %}{{ b.planned_arrival_at|date:'d/m/Y' }}<small>{{ b.planned_arrival_at|date:'H:i' }} · Chưa giữ phòng</small>{% else %}<span class="text-muted">Chưa giữ phòng</span>{% endif %}</td><td class="text-nowrap"><strong>{{ b.deposit_amount|floatformat:'0g' }}đ</strong><small>{{ b.get_settlement_display }}</small></td><td><span class="pill pill-{{ b.state_tone }}">{{ b.get_status_display }}</span></td><td><a class="btn btn-sm btn-outline-brand text-nowrap" href="{% url 'reservation_detail' b.pk %}" data-reservation-detail>Xem</a></td></tr>
+      {% empty %}<tr><td colspan="8" class="p-4 text-center text-muted">Chưa có lượt đặt phòng phù hợp.</td></tr>{% endfor %}
+    </tbody></table></div>
+    <div class="reservation-list-footer"><span>Hiển thị {{ items|length }}/{{ page_obj.paginator.count }} lượt đặt phòng</span>{% if page_obj.has_other_pages %}<nav aria-label="Trang lượt đặt phòng">{% if page_obj.has_previous %}<a class="btn btn-sm btn-outline-brand" href="{% querystring page=page_obj.previous_page_number %}">Trang trước</a>{% endif %}<span>{{ page_obj.number }}/{{ page_obj.paginator.num_pages }}</span>{% if page_obj.has_next %}<a class="btn btn-sm btn-outline-brand" href="{% querystring page=page_obj.next_page_number %}">Trang sau</a>{% endif %}</nav>{% endif %}</div>
+  </section>
+</div>
+<div class="modal fade reservation-owner-modal" id="ownerReservationModal" tabindex="-1" aria-labelledby="ownerReservationTitle" aria-hidden="true"><div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable"><div class="modal-content"></div></div></div>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/reservation-owner.js' %}?v=20261203-2" defer></script>{% endblock %}

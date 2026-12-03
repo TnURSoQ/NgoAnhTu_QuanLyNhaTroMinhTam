@@ -1,2 +1,4 @@
 {% load static %}<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 {% if user.is_authenticated %}{% if user.role == 'tenant' or user.role == 'owner' %}<script src="{% static 'js/notifications.js' %}?v=20261121-3" defer></script>{% endif %}{% endif %}
+
+{% if public_contacts.enabled %}<script src="{% static 'js/contact.js' %}?v=20261203-1" defer></script>{% endif %}

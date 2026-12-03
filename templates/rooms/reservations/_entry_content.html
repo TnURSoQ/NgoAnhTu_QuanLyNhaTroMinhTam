@@ -1,0 +1,54 @@
+{% load l10n %}<h2 class="reservation-document-title">Thông tin giao dịch</h2>
+<table class="reservation-document-table"><tbody>
+  <tr><th scope="row">Mã giao dịch cọc</th><td>{{ entry_code }}</td></tr>
+  <tr><th scope="row">Loại giao dịch</th><td>{{ entry.get_kind_display }}</td></tr>
+  <tr><th scope="row">Số tiền</th><td><strong>{{ entry.amount|floatformat:'0g' }} đ</strong></td></tr>
+  <tr><th scope="row">Hình thức</th><td>{{ entry_method }}</td></tr>
+  <tr><th scope="row">Thời gian giao dịch</th><td>{{ entry.occurred_at|date:'H:i:s · d/m/Y' }}</td></tr>
+  <tr><th scope="row">Người ghi nhận</th><td>{% if entry.created_by %}{{ entry.created_by.get_full_name|default:entry.created_by.username }}{% elif bank_event %}Hệ thống · SePay{% elif entry.kind == 'forfeit' %}Hệ thống{% else %}Chưa có thông tin{% endif %}</td></tr>
+  <tr><th scope="row">Mã tham chiếu</th><td>{% if entry.reference %}{{ entry.reference }}{% elif bank_event.reference_code %}{{ bank_event.reference_code }}{% else %}Chưa có thông tin{% endif %}</td></tr>
+  <tr><th scope="row">Ghi chú</th><td>{{ entry.note|default:'Không có ghi chú.'|linebreaksbr }}</td></tr>
+</tbody></table>
+<p class="reservation-document-note">{{ entry_description }}</p>
+
+<h2 class="reservation-document-title">Thông tin đặt phòng liên quan</h2>
+<table class="reservation-document-table"><tbody>
+  <tr><th scope="row">Mã đặt</th><td>{{ booking.code }}</td></tr>
+  <tr><th scope="row">Phòng</th><td>P.{{ booking.room.room_number }} · Tầng {{ booking.room.floor }}</td></tr>
+  <tr><th scope="row">Khách đặt</th><td>{{ booking.guest_name }}</td></tr>
+  <tr><th scope="row">Số điện thoại</th><td>{{ booking.phone }}</td></tr>
+  <tr><th scope="row">Email</th><td>{{ booking.email }}</td></tr>
+  <tr><th scope="row">Trạng thái đặt phòng hiện tại</th><td>{{ booking.get_status_display }}</td></tr>
+  <tr><th scope="row">Trạng thái cọc hiện tại</th><td>{{ booking.get_settlement_display }}</td></tr>
+  {% if booking.contract %}<tr><th scope="row">Hợp đồng liên quan</th><td>{{ booking.contract.display_code }}</td></tr>{% endif %}
+</tbody></table>
+
+{% if bank_event %}
+<h2 class="reservation-document-title">Thông tin chuyển khoản ngân hàng</h2>
+<table class="reservation-document-table"><tbody>
+  <tr><th scope="row">Mã giao dịch SePay</th><td>{{ bank_event.transaction_id|unlocalize }}</td></tr>
+  <tr><th scope="row">Ngân hàng</th><td>{{ bank_name|default:'Chưa có thông tin' }}</td></tr>
+  <tr><th scope="row">Chiều chuyển tiền</th><td>{{ bank_direction }}</td></tr>
+  <tr><th scope="row">Tài khoản nhận</th><td>{{ bank_event.account_number }}</td></tr>
+  <tr><th scope="row">Tên chủ tài khoản nhận cọc</th><td>{{ booking.receiver_name|default:'Chưa có thông tin' }}</td></tr>
+  <tr><th scope="row">Số tiền ngân hàng báo nhận</th><td>{{ bank_event.amount|floatformat:'0g' }} đ</td></tr>
+  <tr><th scope="row">Mã tham chiếu ngân hàng</th><td>{{ bank_event.reference_code|default:'Chưa có thông tin' }}</td></tr>
+  <tr><th scope="row">Thời gian ngân hàng ghi nhận</th><td>{{ bank_event.transaction_date|date:'H:i:s · d/m/Y' }}</td></tr>
+  <tr><th scope="row">Thời gian hệ thống tiếp nhận</th><td>{{ bank_event.received_at|date:'H:i:s · d/m/Y' }}</td></tr>
+  <tr><th scope="row">Nội dung chuyển khoản</th><td>{{ bank_event.content|linebreaksbr }}</td></tr>
+  <tr><th scope="row">Trạng thái ghi nhận</th><td>{{ bank_event.get_status_display }}</td></tr>
+  {% if bank_event.reason %}<tr><th scope="row">Kết quả ghi nhận</th><td>{{ bank_event.reason|linebreaksbr }}</td></tr>{% endif %}
+  {% if bank_event.processed_at %}<tr><th scope="row">Thời gian đối soát</th><td>{{ bank_event.processed_at|date:'H:i:s · d/m/Y' }}</td></tr>{% endif %}
+  {% if bank_event.processed_by %}<tr><th scope="row">Người đối soát</th><td>{{ bank_event.processed_by.get_full_name|default:bank_event.processed_by.username }}</td></tr>{% endif %}
+  {% if bank_event.resolution_note %}<tr><th scope="row">Nội dung đối soát</th><td>{{ bank_event.resolution_note|linebreaksbr }}</td></tr>{% endif %}
+  {% for item in bank_additional %}<tr><th scope="row">{{ item.label }}</th><td>{% if item.money %}{{ item.value|floatformat:'0g' }} đ{% else %}{{ item.value|linebreaksbr }}{% endif %}</td></tr>{% endfor %}
+</tbody></table>
+{% elif entry.kind == 'refund' or entry.kind == 'compensate' %}
+{% if entry.beneficiary_account %}
+<h2 class="reservation-document-title">Người nhận tiền được ghi nhận trong giao dịch</h2>
+<table class="reservation-document-table"><tbody><tr><th>Ngân hàng</th><td>{{ entry.beneficiary_bank|default:'Chưa có thông tin' }}</td></tr><tr><th>Số tài khoản</th><td>{{ entry.beneficiary_account }}</td></tr><tr><th>Tên người nhận</th><td>{{ entry.beneficiary_name|default:'Chưa có thông tin' }}</td></tr></tbody></table>
+{% else %}
+<h2 class="reservation-document-title">Thông tin tài khoản nhận hiện tại</h2>
+<p class="muted">Giao dịch này chưa lưu tài khoản nhận tại thời điểm ghi nhận.</p>
+<table class="reservation-document-table"><tbody><tr><th>Ngân hàng</th><td>{{ booking.refund_bank|default:'Chưa có thông tin' }}</td></tr><tr><th>Số tài khoản</th><td>{{ booking.refund_account|default:'Chưa có thông tin' }}</td></tr><tr><th>Tên chủ tài khoản</th><td>{{ booking.refund_holder|default:'Chưa có thông tin' }}</td></tr></tbody></table>
+{% endif %}{% endif %}

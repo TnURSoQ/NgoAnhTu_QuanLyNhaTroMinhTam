@@ -25,14 +25,15 @@
   <a class="filter-tab {% if status == 'ket_thuc' %}active{% endif %}" href="{% querystring status='ket_thuc' %}">Đã kết thúc <span>{{ counts.ket_thuc }}</span></a>
 </div>
 
+{% include '_bulk_toolbar.html' with kind='contract' %}
 {% if rows %}
 <div class="soft-card p-2 d-none d-md-block">
   <div class="table-responsive">
     <table class="table table-modern align-middle mb-0">
-      <thead><tr><th>Mã hợp đồng</th><th>Phòng</th><th>Người thuê</th><th>Thời hạn</th><th class="text-end">Tiền cọc</th><th>Trạng thái</th><th></th></tr></thead>
+      <thead><tr><th>Chọn</th><th>Mã hợp đồng</th><th>Phòng</th><th>Người thuê</th><th>Thời hạn</th><th class="text-end">Tiền cọc</th><th>Trạng thái</th><th></th></tr></thead>
       <tbody>
         {% for r in rows %}
-        <tr>
+        <tr><td>{% include '_bulk_checkbox.html' with bulk_id=r.contract.pk %}</td>
           <td><a class="fw-bold text-decoration-none" href="{% url 'contract_detail' r.contract.pk %}">{{ r.contract.display_code }}</a></td>
           <td><span class="pill pill-mint">P.{{ r.contract.room.room_number }}</span></td>
           <td>{% if r.tenant %}{{ r.tenant.full_name }}{% if r.people > 1 %} <span class="text-muted small">+{{ r.people|add:"-1" }} người</span>{% endif %}{% else %}-{% endif %}</td>
@@ -48,14 +49,14 @@
 </div>
 <div class="d-md-none">
   {% for r in rows %}
-  <a class="soft-card person-card d-block text-decoration-none mb-3" href="{% url 'contract_detail' r.contract.pk %}">
+  <div class="soft-card person-card mb-3">{% include '_bulk_checkbox.html' with bulk_id=r.contract.pk %}<a class="d-block text-decoration-none" href="{% url 'contract_detail' r.contract.pk %}">
     <div class="d-flex align-items-center justify-content-between gap-2">
       <strong>{{ r.contract.display_code }} · P.{{ r.contract.room.room_number }}</strong>
       <span class="pill pill-{{ r.tone }}">{{ r.label }}</span>
     </div>
     <div class="mt-2 fw-semibold">{% if r.tenant %}{{ r.tenant.full_name }}{% if r.people > 1 %} <span class="text-muted small">+{{ r.people|add:"-1" }} người</span>{% endif %}{% endif %}</div>
     <div class="small text-muted fw-semibold mt-1">{{ r.contract.start_date|date:"d/m/Y" }} – {{ r.contract.end_date|date:"d/m/Y" }}</div>
-  </a>
+  </a></div>
   {% endfor %}
 </div>
 {% else %}

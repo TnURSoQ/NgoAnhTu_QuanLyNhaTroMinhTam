@@ -1,0 +1,1 @@
+<li><a href="{% url 'room_list' %}?floor={{ floor.floor }}&amp;status=trong"><span>Tầng {{ floor.floor }}</span><strong>{{ floor.empty }} <small>/ {{ floor.total }}</small></strong><div class="ov-floor-track" aria-hidden="true"><span style="width:{{ floor.empty_pct|floatformat:'1u' }}%"></span></div></a></li>

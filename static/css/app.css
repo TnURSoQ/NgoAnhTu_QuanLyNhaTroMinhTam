@@ -66,6 +66,15 @@ h1, h2, h3, h4, h5 { color: var(--ink); }
 .form-check-input:checked { background-color: var(--brand); border-color: var(--brand); }
 .form-check-input:focus { border-color: var(--brand); box-shadow: 0 0 0 .2rem rgba(185, 86, 58, .15); }
 .form-label { font-weight: 700; font-size: .9rem; }
+div.form-choice-group { display: grid; gap: 8px; }
+div.form-choice-group label { display: flex; align-items: flex-start; gap: 9px; margin: 0; cursor: pointer; }
+.form-choice-group input { flex: 0 0 auto; width: 17px; height: 17px; margin: 3px 0 0; accent-color: var(--brand); cursor: pointer; }
+div.form-choice-group.is-invalid { border-left: 2px solid var(--bs-danger); padding-left: 10px; }
+.contract-services { border: 0; padding: 0; min-width: 0; margin: 0; }
+.contract-services legend { float: none; width: auto; }
+.contract-services .form-choice-group > div { border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; font-size: .84rem; }
+.contract-services .form-choice-group > div:has(input:checked) { border-color: #c6d5c1; background: #f7faf5; }
+.contract-services .form-choice-group input:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
 .card { border: 1px solid var(--line); border-radius: var(--radius); background: #fff; box-shadow: 0 2px 10px rgba(120, 80, 50, .06) !important; }
 .table { --bs-table-bg: transparent; }
 .progress { background: #F1E7DC; }
@@ -379,7 +388,48 @@ a.room-card { color: var(--ink); }
 .tab-pills .nav-link:hover { background: var(--brand-soft); }
 .tab-pills .nav-link.active { background: var(--brand-soft); color: var(--brand-dark); border-color: #F0CDBB; }
 
-.form-card { max-width: 860px; }
+.form-card { max-width: 1080px; }
+/* Compact forms retain readable fields and clear groups. */
+.app-content .page-head { margin-bottom: 18px; gap: 12px; }
+.app-content .page-head h1 { font-size: clamp(1.5rem, 2.2vw, 1.85rem); }
+.app-content .section-head { margin-bottom: 14px; }
+.app-content form .form-control, .app-content form .form-select,
+.room-booking-modal .form-control, .room-booking-modal .form-select { padding: .45rem .7rem; font-size: .875rem; line-height: 1.5; min-height: 38px; border-radius: 8px; }
+.app-content form .form-select, .room-booking-modal .form-select { padding-right: 2.3rem; }
+.app-content form textarea.form-control, .room-booking-modal textarea.form-control { min-height: 64px; }
+.app-content form .form-label, .room-booking-modal .form-label { font-size: .82rem; margin-bottom: 5px; }
+.app-content form .form-text { font-size: .74rem; margin-top: 4px; }
+.app-content form .row { --bs-gutter-y: 14px; }
+.app-content form .soft-card.p-4 { padding: 20px !important; }
+.app-content form .soft-card.mb-4 { margin-bottom: 16px !important; }
+.app-content form .mb-3 { margin-bottom: 12px !important; }
+.app-content form .btn { font-size: .85rem; min-height: 38px; }
+.app-content form .btn-sm { min-height: 32px; }
+.booking-fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px 14px; margin-bottom: 12px; }
+.booking-field { min-width: 0; }
+.booking-field-wide { grid-column: 1/-1; }
+.contract-tenant-options { max-height: 320px; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+.contract-tenant-options .tenant-pick[hidden] { display: none; }
+.room-edit-form .room-photo-editor { max-height: 370px; overflow-y: auto; align-content: start; }
+.room-edit-form .room-photo-edit-card img { height: 120px; }
+@media (min-width:1200px) {
+  .room-form-panels, .contract-form-panels, .invoice-form-panels { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; align-items: start; }
+  .room-form-panels > section, .contract-form-panels > section, .invoice-form-panels > section { min-width: 0; margin: 0 !important; }
+  .room-form-panels > #roomPhotos { grid-column: 2; grid-row: 1/3; }
+  .contract-form-panels > section:first-of-type, .invoice-form-panels > section:first-of-type { grid-column: 1/-1; }
+  .contract-form-panels > section:nth-of-type(2) { grid-column: 1; grid-row: 2/4; }
+  .contract-form-panels > section:nth-of-type(3), .contract-form-panels > section:nth-of-type(4) { grid-column: 2; }
+  .invoice-form-panels > section:nth-of-type(3) { grid-column: 2; grid-row: 2/4; }
+}
+.room-booking-modal .modal-dialog { max-width: 610px; }
+.room-booking-modal .form-text { font-size: .73rem; }
+@media (max-width: 575.98px) {
+  .app-content form .soft-card.p-4 { padding: 16px !important; }
+  .app-content form .form-control, .app-content form .form-select,
+  .room-booking-modal .form-control, .room-booking-modal .form-select { min-height: 42px; }
+  .booking-fields { gap: 12px; }
+  .booking-field:has(input[type=email]), .booking-field:has(input[type=tel]) { grid-column: 1/-1; }
+}
 .confirm-icon { width: 64px; height: 64px; margin: 0 auto 1rem; border-radius: 50%; background: var(--rose); color: #C0392B; display: grid; place-items: center; font-size: 1.7rem; }
 
 @media (max-width: 575.98px) {

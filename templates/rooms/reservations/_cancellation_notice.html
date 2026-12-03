@@ -1,0 +1,6 @@
+{% if strict_cancellation and booking.paid_at %}
+<div class="reservation-cancellation-notice mb-3" data-cancellation-notice data-keep="{{ cancellation_keep_amount|floatformat:'0' }}">
+  <p class="small mb-1 fw-semibold">Điều kiện tiền cọc khi hủy</p>
+  <p class="small mb-0" data-cancellation-summary>Chọn đúng trường hợp hủy. Tự hủy do đổi ý: khoản cọc {{ cancellation_keep_amount|floatformat:'0g' }}đ không hoàn theo chính sách đã đồng ý. Nếu có lý do chính đáng khiến không thể nhận phòng, chọn “Có lý do chính đáng, đề nghị hỗ trợ hoàn cọc” để chủ trọ xem xét hoàn toàn bộ hoặc một phần.</p>
+</div>
+{% else %}<p class="small text-muted">Tiền cọc được xử lý theo chính sách bạn đã đồng ý.</p>{% endif %}

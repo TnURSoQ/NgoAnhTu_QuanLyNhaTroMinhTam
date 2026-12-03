@@ -10,7 +10,7 @@
     <span class="text-muted fw-semibold">Tầng {{ room.floor }}</span>
   </div>
   <div class="d-flex gap-2 flex-wrap">
-    {% if room.status == 'trong' %}<a class="btn btn-primary" href="{% url 'contract_create' %}?room={{ room.pk }}"><i class="bi bi-file-earmark-plus"></i> Lập hợp đồng</a>{% endif %}
+    {% if reservation %}<a class="btn btn-primary" href="{% url 'reservation_detail' reservation.pk %}">Xem lượt đặt phòng</a>{% elif room.status == 'trong' %}<a class="btn btn-primary" href="{% url 'contract_create' %}?room={{ room.pk }}"><i class="bi bi-file-earmark-plus"></i> Lập hợp đồng</a>{% endif %}
     {% if contract %}<a class="btn btn-outline-brand" href="{% url 'contract_detail' contract.pk %}"><i class="bi bi-file-earmark-text"></i> Xem hợp đồng</a>{% endif %}
     <a class="btn btn-outline-brand" href="{% url 'room_update' room.pk %}"><i class="bi bi-pencil"></i> Sửa thông tin</a>
     <a class="btn btn-outline-brand text-danger" href="{% url 'room_delete' room.pk %}"><i class="bi bi-trash3"></i> Xóa phòng</a>

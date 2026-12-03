@@ -6,7 +6,7 @@
 .pub-nav .brand-name { font-size: 1.4rem; letter-spacing: -.7px; }
 .pub-nav .brand-tag { font-size: .66rem; letter-spacing: .65px; margin-top: 5px; }
 .pub-nav .logo { width: 39px; height: 39px; }
-.pub-links { gap: 34px; font-size: .875rem; font-weight: 500; }
+.pub-links { gap: 24px; font-size: .875rem; font-weight: 500; }
 .pub-links a { position: relative; padding: 8px 0; color: #667169; }
 .pub-links a.active { color: var(--brand); font-weight: 600; }
 .pub-links a.active::after { content: ''; position: absolute; height: 3px; width: 18px; border-radius: 9px; bottom: -3px; left: calc(50% - 9px); background: var(--brand); }
@@ -148,8 +148,8 @@
 .listing-arrow { display: grid; place-items: center; width: 30px; height: 30px; border: 1px solid #e9eadd; border-radius: 50%; color: #6b795f; font-size: .8rem; }
 .listing-facts { display: flex; gap: 12px; flex-wrap: wrap; font-size: .72rem; color: #7b8578; margin-bottom: 16px; }
 .listing-facts i { color: #87977c; margin-right: 2px; }
-.listing-amenities { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 21px; }
-.listing-amenities > span { background: #f5f5ee; color: #727b68; font-size: .67rem; border-radius: 5px; padding: 4px 7px; }
+.listing-amenities { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
+.listing-amenities > span { background: #f5f5ee; color: #727b68; font-size: .67rem; border-radius: 5px; padding: 4px 7px; max-width: 100%; overflow-wrap: anywhere; }
 .listing-bottom { margin-top: auto; padding-top: 15px; border-top: 1px solid #efefe8; display: flex; justify-content: space-between; gap: 8px; align-items: center; flex-wrap: wrap; }
 .listing-price { color: #a95336; font-size: 1.14rem; font-weight: 600; letter-spacing: -.4px; }
 .listing-price small { font-size: .58rem; font-weight: 400; color: #8a9182; margin-left: 3px; letter-spacing: 0; }
@@ -230,7 +230,7 @@
   .hero-availability { right: 25px; bottom: 120px; }
   .booking-guide { gap: 36px; padding: 38px; }
 }
-@media (min-width: 768px) and (max-width: 991.98px) {
+@media (min-width: 768px) and (max-width: 1199.98px) {
   .pub-nav .pub-links { order: 3; flex-basis: 100%; justify-content: center; }
 }
 @media (max-width: 767.98px) {
@@ -306,3 +306,4 @@
 .login-modal-foot i { margin-right: 5px; color: #829577; }
 @media (max-width: 575.98px) { .login-modal .modal-dialog { margin: 18px; } .login-modal .modal-body { padding: 29px 25px 24px; } }
 @media (prefers-reduced-motion: reduce) { .listing-card { transition: none; } .listing-card:hover { transform: none; } }
+@media (max-width:575.98px) { #roomReservationModal .booking-field { grid-column:1 / -1; } }

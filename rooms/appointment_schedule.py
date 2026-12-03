@@ -3,7 +3,7 @@ from datetime import datetime, time, timedelta
 
 from django.core.exceptions import ValidationError
 from django.db import connection
-from django.db.models import F
+from django.db.models import F, Q
 from django.utils import timezone
 
 from .models import AppointmentCalendar, ViewingAppointment as VA
@@ -56,9 +56,38 @@ def request_time_available(day, slot):
 
 
 def has_started(appointment):
-    now = timezone.localtime()
-    return appointment.appointment_date < now.date() or (appointment.appointment_date == now.date() and
-        (not appointment.start_time or appointment.start_time <= now.time().replace(tzinfo=None)))
+    start = appointment.start_time or SLOT_STARTS[appointment.slot][0]
+    return start_datetime(appointment.appointment_date, start) <= timezone.now()
+
+
+def end_datetime(appointment):
+    start = appointment.start_time if appointment.status != VA.Status.CHO_XAC_NHAN else None
+    return start_datetime(appointment.appointment_date, start or SLOT_STARTS[appointment.slot][-1]) + DURATION
+
+
+def has_ended(appointment, now=None):
+    return end_datetime(appointment) <= (now or timezone.now())
+
+
+def expired_pending_q(now=None):
+    local = timezone.localtime(now or timezone.now())
+    elapsed_slots = [slot for slot, starts in SLOT_STARTS.items()
+                     if start_datetime(local.date(), starts[-1]) + DURATION <= local]
+    return Q(status=VA.Status.CHO_XAC_NHAN) & (Q(appointment_date__lt=local.date()) |
+        Q(appointment_date=local.date(), slot__in=elapsed_slots))
+
+
+def outcome_due_q(now=None):
+    local = timezone.localtime(now or timezone.now())
+    cutoff = local - DURATION
+    today_due = Q(pk__in=[])
+    if cutoff.date() == local.date():
+        today_due = Q(appointment_date=local.date(), start_time__isnull=False,
+                      start_time__lte=cutoff.time().replace(tzinfo=None))
+    elapsed_slots = [slot for slot, starts in SLOT_STARTS.items()
+                     if start_datetime(local.date(), starts[-1]) + DURATION <= local]
+    legacy_due = Q(appointment_date=local.date(), start_time__isnull=True, slot__in=elapsed_slots)
+    return Q(status=VA.Status.DA_XAC_NHAN) & (Q(appointment_date__lt=local.date()) | today_due | legacy_due)
 
 
 def time_label(start):

@@ -9,7 +9,7 @@ from accounts.text import normalize
 from . import services
 from .contract_forms import (ContractCheckoutForm, ContractCreateForm,
                              ContractTransferForm, DepositApplyForm, DepositReceiptForm, DepositRefundForm)
-from billing.models import Invoice
+from billing.models import Invoice, UtilityRate
 from .display import contract_status_ui, representative_of
 from .models import Contract, ViewingAppointment
 
@@ -70,8 +70,11 @@ def contract_list(request):
 
 @owner_required
 def contract_create(request):
+    from .models import RoomReservation
+    booking_id = request.POST.get('reservation') if request.method == 'POST' else request.GET.get('reservation')
+    reservation = get_object_or_404(RoomReservation, pk=booking_id) if booking_id and str(booking_id).isdigit() else None
     if request.method == 'POST':
-        form = ContractCreateForm(request.POST)
+        form = ContractCreateForm(request.POST, reservation=reservation)
         if form.is_valid():
             data = form.cleaned_data
             appointment_id = request.POST.get('appointment', '')
@@ -84,7 +87,8 @@ def contract_create(request):
                         initial_water=data.get('initial_water'), prorate_first_month=data['prorate_first_month'],
                         service_ids=[s.pk for s in data['services']], deposit_paid=data.get('deposit_paid') or 0,
                         deposit_method=data.get('deposit_method') or 'cash', created_by=request.user,
-                        appointment_id=int(appointment_id) if appointment_id.isdigit() else None)
+                        appointment_id=int(appointment_id) if appointment_id.isdigit() else None,
+                        reservation_id=reservation.pk if reservation else None)
             except ValidationError as e:
                 form.add_error(None, e)
             else:
@@ -110,7 +114,7 @@ def contract_create(request):
         if tenant_id.isdigit():
             initial['tenants'] = [int(tenant_id)]
             initial['representative'] = int(tenant_id)
-        form = ContractCreateForm(initial=initial)
+        form = ContractCreateForm(initial=initial, reservation=reservation)
 
     appt_id = request.GET.get('appointment') or request.POST.get('appointment') or ''
     appointment = (ViewingAppointment.objects.filter(pk=int(appt_id)).select_related('room').first()
@@ -124,6 +128,8 @@ def contract_create(request):
         'rep_id': int(rep_value) if str(rep_value or '').isdigit() else None,
         'has_free_rooms': form.fields['room'].queryset.exists(),
         'appointment': appointment,
+        'reservation': reservation,
+        'utility_rate': UtilityRate.current(),
     })
 
 
@@ -149,6 +155,7 @@ def contract_detail(request, pk):
         'deposit_balance': contract.deposit_balance, 'deposit_entries': contract.deposit_entries.select_related('related_contract'),
         'checkout_record': getattr(contract, 'checkout_record', None),
         'settlement': services.settlement_summary(contract),
+        'utility_rate': UtilityRate.current(),
     })
 
 

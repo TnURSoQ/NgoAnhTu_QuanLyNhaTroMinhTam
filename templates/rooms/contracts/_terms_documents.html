@@ -3,7 +3,7 @@
   <h3 class="h6 mt-3">Thanh toán</h3><div class="text-muted contract-long-text">{{ contract.payment_terms|default:'Chưa ghi nhận; xem hợp đồng hai bên đã ký.'|linebreaksbr }}</div>
   <h3 class="h6 mt-3">Gia hạn</h3><div class="text-muted contract-long-text">{{ contract.renewal_terms|default:'Chưa ghi nhận điều khoản gia hạn riêng.'|linebreaksbr }}</div>
   <h3 class="h6 mt-3">Báo trước / trả phòng</h3><div class="text-muted contract-long-text">{{ contract.checkout_terms|default:'Chưa ghi nhận; trao đổi với chủ trọ và đối chiếu hợp đồng đã ký.'|linebreaksbr }}</div>
-  <p class="small text-muted mt-3 mb-0">Ứng dụng không tự gia hạn khi hết hạn. Mốc nhắc 30 ngày và 7 ngày hỗ trợ hai bên trao đổi; thời hạn báo trước theo thỏa thuận đã ký.</p>
+  <p class="small text-muted mt-3 mb-0">{% if owner_view %}Ứng dụng không tự gia hạn khi hết hạn. Mốc nhắc 30 ngày và 7 ngày hỗ trợ hai bên trao đổi; thời hạn báo trước theo thỏa thuận đã ký.{% else %}Việc gia hạn và thời hạn báo trước thực hiện theo hợp đồng hai bên đã ký.{% endif %}</p>
 </section>
 <section class="soft-card p-3 p-md-4 mb-4">
   <div class="section-head flex-wrap gap-2"><h2>Tài liệu hợp đồng</h2>{% if owner_view %}<a class="btn btn-sm btn-outline-brand" href="{% url 'contract_document_upload' contract.pk %}"><i class="bi bi-upload"></i> Bổ sung tài liệu</a>{% endif %}</div>

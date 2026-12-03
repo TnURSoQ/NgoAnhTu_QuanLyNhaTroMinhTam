@@ -1,5 +1,6 @@
 {% extends 'base.html' %}{% load static %}
 {% block title %}Phòng của tôi · Nhà trọ Minh Tâm{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/payment.css' %}?v=20261130-2">{% endblock %}
 {% block content %}
 <div class="page-head"><div><h1>Phòng của tôi</h1><p class="text-muted mb-0">Thông tin chỗ ở, hóa đơn và thanh toán của bạn.</p></div><a class="btn btn-outline-brand" href="{% url 'my_invoices' %}"><i class="bi bi-receipt"></i> Tất cả hóa đơn</a></div>
 {% if not contract %}<div class="alert alert-info">Bạn hiện không có hợp đồng hiệu lực. Bạn vẫn có thể xem hóa đơn và lịch sử thanh toán cũ.</div>{% endif %}
@@ -21,4 +22,4 @@
   </div>
 </div>
 {% endblock %}
-{% block scripts %}<script src="{% static 'js/transfer.js' %}"></script>{% endblock %}
+{% block scripts %}<script src="{% static 'js/transfer.js' %}?v=20261203-4" defer></script>{% endblock %}

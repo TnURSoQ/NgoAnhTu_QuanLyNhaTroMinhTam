@@ -1,0 +1,20 @@
+{% extends 'print/base.html' %}{% load static l10n %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/overview-print.css' %}">{% endblock %}
+{% block content %}
+<p class="muted">Tình hình hiện tại ngày {{ today|date:'d/m/Y' }}. Tiền thu được tính cho tháng {{ period.month }}/{{ period.year }}.</p>
+<table class="ov-print-kpis"><thead><tr><th>Tổng số phòng</th><th>Còn trống</th><th>Sửa chữa đang mở</th><th>Hóa đơn quá hạn</th></tr></thead><tbody><tr><td>{{ rooms_total }}</td><td>{{ rooms_empty }}</td><td>{{ maintenance_count }}</td><td>{{ overdue_count }}</td></tr></tbody></table>
+<h2>Tình trạng phòng hiện tại</h2>
+<p>Đang thuê {{ rooms_occupied }}/{{ rooms_total }} phòng · Tỷ lệ lấp đầy {{ occupancy_pct|floatformat:'-1' }}%.</p>
+<table><thead><tr><th>Tầng</th><th>Đang thuê</th><th>Còn trống</th><th>Đang sửa chữa</th><th>Tổng số phòng</th></tr></thead><tbody>{% for floor in floor_rows %}<tr><td>Tầng {{ floor.floor }}</td><td>{{ floor.occupied }}</td><td>{{ floor.empty }}</td><td>{{ floor.repair }}</td><td>{{ floor.total }}</td></tr>{% empty %}<tr><td colspan="5">Chưa có phòng.</td></tr>{% endfor %}</tbody></table>
+<h2>Đặt phòng</h2>
+<p>Đang giữ phòng: {{ reservation_counts.held }} · Đã đến nhận phòng: {{ reservation_counts.arrived }} · Chờ chuyển khoản cọc: {{ reservation_counts.pending }}.</p>
+<table><thead><tr><th>Mã đặt</th><th>Khách đặt</th><th>Phòng</th><th>Thời hạn</th><th>Trạng thái</th></tr></thead><tbody>{% for booking in overview_reservations %}<tr><td>{{ booking.code }}</td><td>{{ booking.guest_name }}<br>{{ booking.phone }}</td><td>P.{{ booking.room.room_number }}</td><td>{% if booking.status == 'held' %}Nhận phòng<br>{{ booking.hold_until|date:'H:i · d/m/Y' }}{% elif booking.status == 'pending' %}Chuyển khoản cọc<br>{{ booking.payment_deadline|date:'H:i · d/m/Y' }}{% else %}Chờ ký hợp đồng{% endif %}</td><td>{% if booking.status == 'held' %}Đang giữ phòng{% else %}{{ booking.get_status_display }}{% endif %}</td></tr>{% empty %}<tr><td colspan="5">Chưa có lượt đặt phòng đang xử lý.</td></tr>{% endfor %}</tbody></table>
+{% if reservation_count > 4 %}<p class="muted">Hiển thị 4 lượt đặt, ưu tiên hạn nhận phòng gần nhất.</p>{% endif %}
+<h2>Công việc cần xử lý · {{ task_count }} việc</h2>
+<table><thead><tr><th>Công việc</th><th>Thông tin</th><th>Tình trạng</th></tr></thead><tbody>{% for t in tasks %}<tr><td>{{ t.title }}</td><td>{{ t.subtitle }}{% if t.amount %}<br>{{ t.amount|floatformat:'0g' }} đ{% endif %}</td><td>{{ t.badge }}</td></tr>{% empty %}<tr><td colspan="3">Không có việc cần xử lý.</td></tr>{% endfor %}</tbody></table>
+{% if task_overflow_count %}<p class="muted">Còn {{ task_overflow_count }} việc khác trong các mục quản lý tương ứng.</p>{% endif %}
+<h2>Lịch hẹn 7 ngày tới</h2>
+<p class="muted">Từ {{ today|date:'d/m/Y' }} đến {{ upcoming_until|date:'d/m/Y' }} · {{ upcoming_count }} lịch hẹn. Hiển thị tối đa 4 lịch gần nhất.</p>
+<table><thead><tr><th>Ngày / Giờ</th><th>Khách xem phòng</th><th>Phòng</th><th>Trạng thái</th></tr></thead><tbody>{% for appointment in upcoming_appointments %}<tr><td>{{ appointment.appointment_date|date:'d/m/Y' }}<br>{% if appointment.start_time %}{{ appointment.start_time|time:'H:i' }}{% else %}{{ appointment.get_slot_display }}{% endif %}</td><td>{{ appointment.visitor_name }}</td><td>{{ appointment.room.room_number }}</td><td>{{ appointment.get_status_display }}</td></tr>{% empty %}<tr><td colspan="4">Chưa có lịch hẹn sắp tới.</td></tr>{% endfor %}</tbody></table>
+<section class="ov-print-collections"><h2>Tiền thu tháng {{ period.month }}/{{ period.year }}</h2><p><strong>Đã thu: {{ month_collected|floatformat:'0g' }} đ</strong> · Còn phải thu của hóa đơn tháng này: {{ month_unpaid|floatformat:'0g' }} đ.</p>{% include 'reports/_overview_chart.html' %}<p class="muted">Chỉ tính tiền mặt và chuyển khoản đã ghi nhận, không gồm tiền cọc, đối trừ cọc hoặc khoản thu đã hủy. Đây là bản tóm tắt hoạt động hiện tại; số liệu đối soát nằm tại trang Báo cáo.</p></section>
+{% endblock %}

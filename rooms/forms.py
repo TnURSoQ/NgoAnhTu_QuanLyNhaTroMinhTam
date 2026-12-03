@@ -3,14 +3,19 @@ from django import forms
 from accounts.form_fields import FlexibleDecimalField, MoneyField, PlainDecimalInput
 from accounts.forms import BootstrapFormMixin
 from accounts.images import MultipleImagesField, MultipleImageInput
-from .models import Contract, PropertyInfo, Room, RoomPhoto
-from .amenities import SHARED_AMENITIES, amenity_names, shared_name
+from .models import Contract, Floor, PropertyInfo, Room, RoomPhoto
+from .amenities import PROPERTY_POLICIES, SHARED_AMENITIES, amenity_names, private_name, shared_name
 
 MAX_ROOM_PHOTOS = 10
 ROOM_AMENITIES = [
     'Điều hòa', 'Bình nóng lạnh', 'Wifi', 'Gác lửng', 'Nhà vệ sinh riêng',
-    'Khu bếp riêng', 'Ban công', 'Cửa sổ', 'Giường', 'Tủ quần áo', 'Tủ lạnh', 'Máy giặt',
+    'Khu bếp riêng', 'Ban công', 'Cửa sổ', 'Giường', 'Tủ quần áo', 'Tủ lạnh', 'Máy giặt riêng',
 ]
+
+
+class RoomAmenityChoices(forms.MultipleChoiceField):
+    def to_python(self, value):
+        return [private_name(name) for name in super().to_python(value)]
 
 
 class PropertyInfoForm(BootstrapFormMixin, forms.ModelForm):
@@ -19,15 +24,25 @@ class PropertyInfoForm(BootstrapFormMixin, forms.ModelForm):
 
     class Meta:
         model = PropertyInfo
-        fields = ['shared_amenities']
+        fields = ['access_type', 'fire_safety_ready', 'pets_allowed', 'shared_amenities']
         widgets = {'shared_amenities': forms.Textarea(attrs={'rows': 2,
             'placeholder': 'Ví dụ: Sảnh tiếp khách, khu đọc sách…'})}
         help_texts = {'shared_amenities': 'Nhập tiện ích chung chưa có trong danh sách, cách nhau bằng dấu phẩy.'}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        for name, choices in (
+            ('fire_safety_ready', [('unknown', 'Chưa cập nhật'), ('true', 'Đầy đủ'), ('false', 'Chưa đầy đủ')]),
+            ('pets_allowed', [('unknown', 'Chưa cập nhật'), ('true', 'Cho phép ở tất cả các phòng'), ('false', 'Không cho phép')]),
+        ):
+            widget = forms.NullBooleanSelect(attrs={'class': 'form-select'})
+            widget.choices = choices
+            self.fields[name].widget = widget
+        for name in ('access_type', 'fire_safety_ready', 'pets_allowed'):
+            if self.is_bound and name not in self.data:
+                self.fields[name].disabled = True
         self.fields['shared_choices'].widget.attrs['class'] = ''
-        names = self.instance.amenity_list
+        names = amenity_names(self.instance.shared_amenities)
         self.initial['shared_choices'] = [name for name in names if name in SHARED_AMENITIES]
         self.initial['shared_amenities'] = ', '.join(name for name in names if name not in SHARED_AMENITIES)
 
@@ -35,6 +50,9 @@ class PropertyInfoForm(BootstrapFormMixin, forms.ModelForm):
         data = super().clean()
         if 'shared_amenities' in data:
             combined = amenity_names(','.join(data.get('shared_choices', [])) + ',' + data['shared_amenities'])
+            for name in combined:
+                if shared_name(name) in PROPERTY_POLICIES:
+                    self.add_error('shared_amenities', f'“{name}” cần được chọn ở thông tin di chuyển, PCCC hoặc thú cưng phía trên.')
             combined = amenity_names(','.join(shared_name(name) or name for name in combined))
             text = ', '.join(combined)
             if len(text) > 500:
@@ -45,7 +63,7 @@ class PropertyInfoForm(BootstrapFormMixin, forms.ModelForm):
 
 
 class RoomForm(BootstrapFormMixin, forms.ModelForm):
-    amenity_choices = forms.MultipleChoiceField(label='Tiện ích trong phòng', required=False,
+    amenity_choices = RoomAmenityChoices(label='Tiện ích trong phòng', required=False,
         choices=[(name, name) for name in ROOM_AMENITIES], widget=forms.CheckboxSelectMultiple)
     price = MoneyField(label='Giá thuê (đ/tháng)', max_digits=8, decimal_places=0, min_value=1)
     area = FlexibleDecimalField(
@@ -72,6 +90,8 @@ class RoomForm(BootstrapFormMixin, forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields['floor'].widget = forms.Select(attrs={'class': 'form-select'}, choices=[
+            (number, f'Tầng {number}') for number in (Floor.available_numbers() or [1])])
         self.fields['amenity_choices'].widget.attrs['class'] = ''
         amenities = self.instance.amenity_list if self.instance.pk else []
         self.initial.setdefault('amenity_choices', [name for name in amenities if name in ROOM_AMENITIES])
@@ -109,7 +129,7 @@ class RoomForm(BootstrapFormMixin, forms.ModelForm):
             names = data.get('amenity_choices', []) + data['amenities'].replace('\n', ',').split(',')
             seen, unique = set(), []
             for name in names:
-                name = name.strip()
+                name = private_name(name)
                 if shared_name(name):
                     self.add_error('amenities', f'“{name}” là tiện ích chung. Hãy cập nhật tại Cấu hình → Thông tin nhà trọ.')
                     continue
@@ -121,6 +141,8 @@ class RoomForm(BootstrapFormMixin, forms.ModelForm):
                 self.add_error('amenities', 'Danh sách tiện ích tối đa 255 ký tự. Vui lòng rút gọn tiện ích khác.')
             elif not self.has_error('amenities'):
                 data['amenities'] = combined
+        if self.instance.pk and self.instance.is_reserved and data.get('status') not in (None,'trong'):
+            self.add_error('status','Phòng đang được giữ. Hãy xử lý lượt đặt và hoàn cọc trước khi đổi trạng thái phòng.')
         images = data.get('photos', [])
         removed = data.get('delete_photos', [])
         if len(self.existing_photos) - len(removed) + len(images) > MAX_ROOM_PHOTOS:

@@ -191,7 +191,7 @@ class AppointmentEmailTests(TestCase):
             appointment = self.book()
             self.assertEqual(appointment.emails.first().status, Mail.Status.PREVIEW)
             self.client.force_login(self.owner)
-            self.assertContains(self.client.get(reverse('appointment_detail', args=[appointment.pk])), 'chưa gửi thư thật')
+            self.assertContains(self.client.get(reverse('appointment_detail', args=[appointment.pk])), 'Dịch vụ email chưa được kết nối')
         record = appointment.emails.first()
         self.assertIn(record.pk, pending_email_ids())
         self.assertTrue(dispatch_email(record.pk))

@@ -62,18 +62,19 @@ def _require_outstanding_ack(contract, accept_outstanding):
     return summary
 
 
-def _is_free(room):
-    return room.status == Room.Status.TRONG and not room.contracts.filter(
-        status=Contract.Status.HIEU_LUC).exists()
+def _is_free(room, reservation_id=None):
+    from .reservations import active_q
+    return (room.status == Room.Status.TRONG and not room.contracts.filter(
+        status=Contract.Status.HIEU_LUC).exists() and not room.reservations.filter(active_q()).exclude(pk=reservation_id).exists())
 
 def is_free(room):
     """Phòng có đang trống và sẵn sàng cho thuê không."""
     return _is_free(room)
 
 # ---------------- lập hợp đồng ----------------
-def contract_errors(room, tenants, representative, start_date, end_date, deposit):
+def contract_errors(room, tenants, representative, start_date, end_date, deposit, *, reservation_id=None):
     errors = []
-    if not _is_free(room):
+    if not _is_free(room, reservation_id):
         errors.append(f'Phòng {room.room_number} không còn trống.')
     if not tenants:
         errors.append('Hãy chọn ít nhất một người thuê.')
@@ -106,13 +107,18 @@ def contract_errors(room, tenants, representative, start_date, end_date, deposit
 def create_contract(room, tenants, representative, start_date, end_date, deposit, *, monthly_rent=None,
                     initial_electric=None, initial_water=None, prorate_first_month=False,
                     service_ids=None, deposit_paid=0, deposit_method=DepositEntry.Method.CASH,
-                    created_by=None, appointment_id=None):
+                    created_by=None, appointment_id=None, reservation_id=None):
     lock_calendar()
     room = Room.objects.select_for_update().get(pk=room.pk)
+    from .reservations import expire_reservations, validate_contract_reservation, transfer_to_contract
+    expire_reservations(room_id=room.pk)
+    booking = validate_contract_reservation(room, reservation_id, representative)
     from .appointment_services import settle_for_contract, validate_contract_source
     validate_contract_source(appointment_id, room)
     list(Tenant.objects.select_for_update().filter(pk__in=[t.pk for t in tenants]).order_by('pk'))
-    errors = contract_errors(room, tenants, representative, start_date, end_date, deposit)
+    errors = contract_errors(room, tenants, representative, start_date, end_date, deposit, reservation_id=reservation_id)
+    if booking and (deposit_paid or 0) + booking.deposit_amount > deposit:
+        errors.append('Cọc đặt phòng cộng cọc thu thêm không được vượt cọc hợp đồng.')
     if errors:
         raise ValidationError(errors)
     from billing.services import water_is_metered
@@ -134,6 +140,8 @@ def create_contract(room, tenants, representative, start_date, end_date, deposit
     for t in tenants:
         ContractTenant.objects.create(
             contract=contract, tenant=t, is_representative=(t == representative))
+    if booking:
+        transfer_to_contract(booking, contract, created_by)
     if deposit_paid:
         receive_deposit(contract, amount=deposit_paid, occurred_on=start_date, method=deposit_method,
                         note='Thu cọc khi nhận phòng', created_by=created_by)

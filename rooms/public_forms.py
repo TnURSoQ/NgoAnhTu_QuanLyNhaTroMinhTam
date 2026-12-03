@@ -7,7 +7,7 @@ from django.utils import timezone
 
 from accounts.forms import BootstrapFormMixin
 from .models import ViewingAppointment
-from .appointment_schedule import SLOT_STARTS, request_time_available, time_label
+from .appointment_schedule import SLOT_STARTS, expired_pending_q, request_time_available, time_label
 
 OPEN_STATUSES = (ViewingAppointment.Status.CHO_XAC_NHAN, ViewingAppointment.Status.DA_XAC_NHAN)
 MAX_OPEN_PER_PHONE = 3
@@ -66,7 +66,7 @@ class BookingForm(BootstrapFormMixin, forms.Form):
         if date and cleaned.get('slot') and not request_time_available(date, cleaned['slot']):
             self.add_error('slot', 'Buổi này không còn giờ xem trong tương lai. Hãy chọn buổi hoặc ngày khác.')
         if phone and date and self.room is not None:
-            open_ones = ViewingAppointment.objects.filter(visitor_phone=phone, status__in=OPEN_STATUSES)
+            open_ones = ViewingAppointment.objects.filter(visitor_phone=phone, status__in=OPEN_STATUSES).exclude(expired_pending_q())
             if open_ones.filter(room=self.room, appointment_date=date).exists():
                 raise ValidationError('Bạn đã đặt lịch xem phòng này vào ngày đó rồi. '
                                       'Hãy dùng chức năng tra cứu bằng mã lịch hẹn để xem lại.')
@@ -75,7 +75,7 @@ class BookingForm(BootstrapFormMixin, forms.Form):
                                       'Vui lòng đợi chủ trọ xử lý trước khi đặt thêm.')
         email = cleaned.get('visitor_email')
         if email and date and self.room is not None:
-            email_bookings = ViewingAppointment.objects.filter(visitor_email__iexact=email, status__in=OPEN_STATUSES)
+            email_bookings = ViewingAppointment.objects.filter(visitor_email__iexact=email, status__in=OPEN_STATUSES).exclude(expired_pending_q())
             if email_bookings.filter(room=self.room, appointment_date=date).exists():
                 raise ValidationError('Email này đã đặt lịch xem phòng này vào ngày đó. Hãy kiểm tra email hoặc tra cứu mã lịch hẹn.')
             if email_bookings.filter(appointment_date__gte=timezone.localdate()).count() >= MAX_OPEN_PER_PHONE:

@@ -14,7 +14,7 @@ from accounts.text import normalize
 from billing.models import Invoice
 from .display import ROOM_STATUS_UI, representative_of, room_status_ui
 from .forms import MAX_ROOM_PHOTOS, RoomForm
-from .models import Contract, PropertyInfo, Room, RoomPhoto
+from .models import Contract, Floor, PropertyInfo, Room, RoomPhoto
 
 
 def _room_items():
@@ -36,14 +36,17 @@ def _room_items():
 
 @owner_required
 def room_list(request):
+    from .reservations import expire_reservations
+    expire_reservations()
     items = _room_items()
     counts = {'all': len(items)}
     for key in ROOM_STATUS_UI:
-        counts[key] = sum(1 for i in items if i['room'].status == key)
-    floors = sorted({i['room'].floor for i in items})
+        counts[key] = sum(1 for i in items if i['room'].status == key and not i['room'].is_reserved)
+    counts['da_dat'] = sum(i['room'].is_reserved for i in items)
+    floors = Floor.available_numbers()
 
     status = request.GET.get('status', '')
-    if status not in ROOM_STATUS_UI:
+    if status not in (*ROOM_STATUS_UI, 'da_dat'):
         status = ''
     try:
         floor = int(request.GET.get('floor', ''))
@@ -53,7 +56,8 @@ def room_list(request):
 
     shown = items
     if status:
-        shown = [i for i in shown if i['room'].status == status]
+        shown = [i for i in shown if (i['room'].is_reserved if status=='da_dat' else
+                                      i['room'].status==status and not i['room'].is_reserved)]
     if floor is not None:
         shown = [i for i in shown if i['room'].floor == floor]
     if q:
@@ -69,11 +73,14 @@ def room_list(request):
     return render(request, 'rooms/room_list.html', {
         'items': shown, 'counts': counts, 'floors': floors,
         'status': status, 'floor': floor, 'q': q,
+        'empty_floor': floor in floors and not any(i['room'].floor == floor for i in items),
     })
 
 
 @owner_required
 def room_detail(request, pk):
+    from .reservations import expire_reservations, active_for_room
+    expire_reservations(room_id=pk)
     room = get_object_or_404(Room.objects.prefetch_related('photos'), pk=pk)
     contract = (
         Contract.objects.filter(room=room, status=Contract.Status.HIEU_LUC)
@@ -99,6 +106,7 @@ def room_detail(request, pk):
     return render(request, 'rooms/room_detail.html', {
         'room': room, 'contract': contract, 'people': people, 'invoice_info': invoice_info,
         'history': history, 'label': label, 'tone': tone, 'property_info': PropertyInfo.current(),
+        'reservation': active_for_room(room),
         'maintenance_requests': room.maintenance_requests.all()[:5],
     })
 
@@ -123,8 +131,13 @@ class RoomFormMixin(OwnerRequiredMixin, SuccessMessageMixin):
         written_files = []
         try:
             with transaction.atomic():
+                from .appointment_schedule import lock_calendar
+                lock_calendar()
                 if self.object is not None:
                     current = Room.objects.select_for_update().get(pk=self.object.pk)
+                    if current.is_reserved and form.instance.status != Room.Status.TRONG:
+                        form.add_error('status','Phòng vừa được đặt. Xử lý lượt đặt trước khi đổi trạng thái.')
+                        return self.form_invalid(form)
                     active = current.contracts.filter(status=Contract.Status.HIEU_LUC)
                     if active.exists():
                         form.instance.status = Room.Status.DANG_THUE
@@ -172,6 +185,16 @@ class RoomFormMixin(OwnerRequiredMixin, SuccessMessageMixin):
 
 class RoomCreateView(RoomFormMixin, CreateView):
     success_message = 'Đã thêm phòng %(room_number)s.'
+
+    def get_initial(self):
+        initial = super().get_initial()
+        try:
+            floor = int(self.request.GET.get('floor', ''))
+        except ValueError:
+            return initial
+        if floor in Floor.available_numbers():
+            initial['floor'] = floor
+        return initial
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)

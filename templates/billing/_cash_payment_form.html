@@ -1,0 +1,20 @@
+<p class="small text-muted mt-3 mb-3">Gửi yêu cầu để chủ trọ thu tiền trực tiếp. Hóa đơn cập nhật sau khi chủ trọ xác nhận đã nhận tiền.</p>
+{% if cash_notice %}
+  <div class="alert {% if cash_notice.payment.is_voided %}alert-warning{% elif cash_notice.status == 'cho_xac_nhan' %}alert-info{% elif cash_notice.status == 'da_xac_nhan' %}alert-success{% else %}alert-warning{% endif %} small" role="status">
+    {% if cash_notice.payment.is_voided %}<strong>Khoản thu tiền mặt đã bị hủy.</strong>
+    {% elif cash_notice.status == 'cho_xac_nhan' %}<strong>Đã gửi yêu cầu, đang chờ chủ trọ thu tiền.</strong>
+    {% elif cash_notice.status == 'da_xac_nhan' %}<strong>Chủ trọ đã xác nhận nhận tiền mặt.</strong>
+    {% elif cash_notice.status == 'da_huy' %}<strong>Bạn đã hủy yêu cầu tiền mặt.</strong>{% else %}<strong>Yêu cầu đã được đóng:</strong> {{ cash_notice.reject_reason }}{% endif %}
+    <span class="d-block mt-1">Số tiền yêu cầu: {{ cash_notice.amount|floatformat:'0g' }} đ · {{ cash_notice.created_at|date:'H:i d/m/Y' }}</span>
+    {% if cash_notice.payment_id %}<a href="{% url 'my_payment_detail' cash_notice.payment_id %}">Xem phiếu thu</a>{% endif %}
+  </div>
+  {% if cash_notice.status == 'cho_xac_nhan' and cash_notice.tenant_id == request.tenant.pk %}<form method="post" action="{% url 'cancel_cash_payment' transfer_invoice.pk %}" class="mb-2">{% csrf_token %}<button class="btn btn-sm btn-outline-brand">Hủy yêu cầu để đổi phương thức</button></form>{% endif %}
+{% endif %}
+{% if can_request_cash or cash_form.is_bound %}
+  <form method="post" action="{% url 'request_cash_payment' transfer_invoice.pk %}" class="payment-cash-form" novalidate>
+    {% csrf_token %}
+    {% for error in cash_form.non_field_errors %}<div class="alert alert-danger small" role="alert">{{ error }}</div>{% endfor %}
+    {% for field in cash_form %}<div class="mb-3"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}</div>{% endfor %}
+    <button class="btn btn-primary"><i class="bi bi-cash-stack" aria-hidden="true"></i> Gửi yêu cầu thanh toán tiền mặt</button>
+  </form>
+{% elif not cash_notice or cash_notice.status != 'cho_xac_nhan' %}<p class="small text-muted mb-0">{% if payment_remaining <= 0 %}Hóa đơn đã thanh toán đủ.{% else %}Hóa đơn đang có thông báo chờ chủ trọ xử lý.{% endif %}</p>{% endif %}

@@ -1,0 +1,22 @@
+{% if booking.review_state %}
+<section class="soft-card p-3 p-md-4 mb-3 reservation-resolution">
+  <div class="d-flex justify-content-between align-items-start gap-2 flex-wrap mb-2"><h2 class="h5 mb-0">Đối chiếu tiền cọc</h2><span class="pill pill-amber">{{ booking.get_review_state_display }}</span></div>
+  <p class="small text-muted">{{ customer_review_reason|linebreaksbr }}</p>
+  {% if booking.review_state == 'proposed' %}
+    <div class="info-row"><span>Cọc đang đối chiếu</span><strong>{{ booking.review_principal_amount|floatformat:'0g' }}đ</strong></div>
+    <div class="info-row"><span>Đề xuất hoàn</span><strong>{{ booking.review_refund_amount|floatformat:'0g' }}đ</strong></div>
+    <div class="info-row"><span>Đề xuất giữ lại</span><strong>{{ review_retained|floatformat:'0g' }}đ</strong></div>
+    {% if booking.review_compensation_amount %}<div class="info-row"><span>Phạt cọc trả thêm</span><strong>{{ booking.review_compensation_amount|floatformat:'0g' }}đ</strong></div>{% endif %}
+    <p class="small mt-3">{{ booking.review_note|linebreaksbr }}</p>
+    {% if proposal_stale %}<p class="alert alert-warning small">Số tiền đã thay đổi. Chủ trọ cần cập nhật đề xuất trước khi bạn xác nhận.</p>
+    {% else %}<form method="post" action="{% url 'reservation_deposit_response' booking.token %}" data-resolution-form>{% csrf_token %}<input type="hidden" name="action" value="accept"><input type="hidden" name="proposal_token" value="{{ proposal_token }}"><label class="d-flex gap-2 small align-items-start"><input class="form-check-input" type="checkbox" name="confirm" required data-resolution-confirm><span>Tôi đồng ý số tiền và nội dung đề xuất trên.</span></label><button class="btn btn-outline-brand mt-3" type="submit" data-resolution-submit disabled>Đồng ý</button></form>{% endif %}
+    <details class="mt-3"><summary class="small fw-semibold">Trao đổi thêm</summary><form method="post" action="{% url 'reservation_deposit_response' booking.token %}" class="mt-2">{% csrf_token %}<input type="hidden" name="action" value="dispute"><label class="form-label small" for="depositDispute{{ booking.pk }}">Nội dung cần trao đổi</label><textarea class="form-control" name="reason" id="depositDispute{{ booking.pk }}" rows="2" maxlength="700" required></textarea><button class="btn btn-outline-brand mt-2">Gửi</button></form></details>
+  {% elif booking.review_state == 'resolved' %}<p class="small mb-0">{{ booking.review_note|linebreaksbr }}</p>
+  {% else %}<p class="small mb-0">Tiền cọc đang được đối chiếu. Vui lòng liên hệ chủ trọ nếu cần bổ sung thông tin.</p>{% endif %}
+</section>
+{% endif %}
+{% if booking.compensation_due %}<section class="soft-card p-3 mb-3"><h2 class="h6">Phạt cọc do chủ trọ chi trả</h2><div class="info-row"><span>Tổng phải trả thêm</span><strong>{{ booking.compensation_due|floatformat:'0g' }}đ</strong></div><div class="info-row"><span>Đã chi trả</span><strong>{{ compensation_paid|floatformat:'0g' }}đ</strong></div><div class="info-row"><span>Còn phải chi trả</span><strong>{{ compensation_remaining|floatformat:'0g' }}đ</strong></div><p class="small text-muted mb-0 mt-2">Khoản này được trả thêm, không trừ vào tiền cọc phải hoàn.</p></section>{% endif %}
+{% if can_claim %}<details class="soft-card p-3 mb-3"{% if claim_form.errors %} open{% endif %}><summary class="fw-semibold">Đề nghị đối chiếu cọc</summary><form method="post" action="{% url 'reservation_deposit_response' booking.token %}" class="mt-3">{% csrf_token %}<input type="hidden" name="action" value="claim">{{ claim_form.as_p }}<p class="small text-muted">Vui lòng nêu nội dung cần đối chiếu để chủ trọ kiểm tra.</p><button class="btn btn-outline-brand">Gửi</button></form></details>{% endif %}
+{% if booking.status == 'cancelled' or booking.status == 'expired' %}{% if balance or compensation_remaining or review_active %}
+<details class="soft-card p-3 mb-3"><summary class="fw-semibold">Tài khoản nhận hoàn</summary><form method="post" action="{% url 'reservation_deposit_response' booking.token %}" class="mt-3">{% csrf_token %}<input type="hidden" name="action" value="refund_account">{{ account_form.as_p }}<p class="small text-muted">Chủ trọ cần đối chiếu tài khoản với người chuyển cọc trước khi chuyển tiền.</p><button class="btn btn-outline-brand">Lưu</button></form></details>
+{% endif %}{% endif %}

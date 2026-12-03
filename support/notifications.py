@@ -47,7 +47,9 @@ def _read_target(user, kind, object_id):
             item = get_object_or_404(MR, pk=object_id, status=MR.Status.DA_GUI)
             return item.created_at, reverse('maintenance_detail', args=[item.pk])
         if kind == NotificationRead.Kind.OWNER_APPOINTMENT:
-            item = get_object_or_404(ViewingAppointment, pk=object_id, status=ViewingAppointment.Status.CHO_XAC_NHAN)
+            from rooms.appointment_schedule import expired_pending_q
+            item = get_object_or_404(ViewingAppointment.objects.exclude(expired_pending_q()),
+                                     pk=object_id, status=ViewingAppointment.Status.CHO_XAC_NHAN)
             return item.created_at, reverse('appointment_detail', args=[item.pk])
         if kind == NotificationRead.Kind.OWNER_APPOINTMENT_CANCEL:
             item = get_object_or_404(ViewingAppointment, pk=object_id, status=ViewingAppointment.Status.HUY,

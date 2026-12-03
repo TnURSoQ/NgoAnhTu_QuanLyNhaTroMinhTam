@@ -185,7 +185,7 @@ class TenantRoomAndTransferViewTests(TransferBase):
         for url in [reverse('my_room'), reverse('my_invoice_detail', args=[self.invoice.pk])]:
             r = self.client.get(url)
             for text in ['Ngân hàng mẫu', '00123456789', 'NGUYEN THI MAI', 'Sao chép',
-                         services.transfer_content(self.invoice), 'Tôi đã chuyển khoản']:
+                         services.transfer_content(self.invoice), 'Gửi thông tin chuyển khoản']:
                 self.assertContains(r, text)
             self.assertContains(r, 'data-copy-text=')
 
@@ -244,13 +244,13 @@ class TenantRoomAndTransferViewTests(TransferBase):
         r = self.client.get(reverse('my_room'))
         self.assertContains(r, 'Bị từ chối:')
         self.assertContains(r, 'Chưa nhận được tiền')
-        self.assertContains(r, 'Tôi đã chuyển khoản')
+        self.assertContains(r, 'Gửi thông tin chuyển khoản')
         self.client.post(url, {})
         latest = PaymentNotice.objects.first()
         self.assertNotEqual(latest.pk, notice.pk)
         services.confirm_payment_notice(latest, processed_by=self.owner, amount=self.invoice.total_amount)
         r = self.client.get(reverse('my_room'))
-        self.assertContains(r, 'Đã xác nhận')
+        self.assertContains(r, 'Chuyển khoản thành công')
         self.assertContains(r, 'Bạn đã thanh toán đủ')
         self.assertNotContains(r, 'Tôi đã chuyển khoản')
 

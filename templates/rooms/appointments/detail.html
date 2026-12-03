@@ -11,8 +11,10 @@
 
 <div class="row g-4">
   <div class="col-12 col-xl-7">
-    {% if not room_available and a.status != 'da_chot' and a.status != 'huy' %}<div class="alert alert-warning">Phòng không còn sẵn sàng cho thuê. Hãy xử lý hủy có lý do và trao đổi phòng khác với khách.</div>{% endif %}
-    {% if a.status == 'da_xac_nhan' and not a.start_time %}<div class="alert alert-warning">Lịch cũ đã xác nhận nhưng chưa ghi giờ. Hãy dùng Đổi ngày giờ hẹn để bổ sung; hệ thống tạm chặn xác nhận thêm cùng buổi để tránh trùng lịch.</div>{% endif %}
+    {% if not room_available and a.status == 'cho_xac_nhan' or not room_available and a.status == 'da_xac_nhan' or not room_available and a.status == 'da_xem' %}<div class="alert alert-warning">Phòng không còn sẵn sàng cho thuê. Hãy xử lý hủy có lý do và trao đổi phòng khác với khách.</div>{% endif %}
+    {% if needs_outcome %}<div class="alert alert-warning"><strong>Đã kết thúc lượt hẹn · Chờ cập nhật kết quả</strong><p class="small mb-0 mt-1">Chưa có kết luận khách đã đến hay vắng mặt. Hãy kiểm tra, liên hệ khách và chọn “Khách đã xem phòng” hoặc “Ghi nhận khách không đến”. Nếu hai bên thống nhất giờ mới, dùng Đổi ngày giờ hẹn.</p></div>{% endif %}
+    {% if a.status == 'het_han' %}<div class="alert alert-secondary"><strong>Yêu cầu đã hết hạn xác nhận</strong><p class="small mb-0 mt-1">Buổi khách yêu cầu đã kết thúc mà lịch chưa được xác nhận. Lịch cũ được giữ lại; không xác nhận hoặc đổi giờ của yêu cầu đã đóng.</p></div>{% endif %}
+    {% if a.status == 'da_xac_nhan' and not a.start_time and not needs_outcome %}<div class="alert alert-warning">Lịch cũ đã xác nhận nhưng chưa ghi giờ. Hãy dùng Đổi ngày giờ hẹn để bổ sung; hệ thống tạm chặn xác nhận thêm cùng buổi để tránh trùng lịch.</div>{% endif %}
     <section class="soft-card p-4">
       <div class="section-head"><h2>Thông tin lịch hẹn</h2></div>
       <div class="info-row"><span>Khách</span><strong>{{ a.visitor_name }}</strong></div>
@@ -24,8 +26,9 @@
       <div class="info-row"><span>Giờ xem</span><strong>{{ a.time_label }}</strong></div>
       {% if a.contract_id %}<div class="info-row"><span>Hợp đồng</span><strong><a href="{% url 'contract_detail' a.contract_id %}">{{ a.contract.display_code }}</a></strong></div>{% endif %}
       <div class="info-row"><span>Ghi chú của khách</span><strong>{{ a.note|default:"-" }}</strong></div>
-      {% if a.owner_note != a.cancellation_reason %}<div class="info-row"><span>{% if a.cancelled_by %}Lời nhắn trước khi hủy{% else %}Lời nhắn của chủ trọ{% endif %}</span><strong>{{ a.owner_note|default:"-" }}</strong></div>{% endif %}
+      {% if a.owner_note != a.cancellation_reason and a.owner_note != a.outcome_note %}<div class="info-row"><span>{% if a.cancelled_by %}Lời nhắn trước khi hủy{% else %}Lời nhắn của chủ trọ{% endif %}</span><strong>{{ a.owner_note|default:"-" }}</strong></div>{% endif %}
       {% include 'rooms/appointments/_cancellation_info.html' %}
+      {% if a.outcome_at %}<div class="info-row"><span>Kết quả ghi nhận</span><strong>{{ a.outcome_note }}</strong></div><div class="info-row"><span>Ghi nhận lúc</span><strong>{{ a.outcome_at|date:'d/m/Y H:i' }}</strong></div><div class="info-row"><span>Người ghi nhận</span><strong>{% if a.outcome_by %}{{ a.outcome_by.get_full_name|default:a.outcome_by.username }}{% else %}Hệ thống · Hết hạn theo thời gian{% endif %}</strong></div>{% endif %}
       <div class="info-row"><span>Đặt lúc</span><strong>{{ a.created_at|date:"d/m/Y H:i" }}</strong></div>
     </section>
   </div>
@@ -44,11 +47,11 @@
       <div class="section-head"><h2>Xử lý lịch hẹn</h2></div>
       <form method="post" action="{% url 'appointment_set_status' a.pk %}">
         {% csrf_token %}
-        <label class="form-label" for="owner_note">Lời nhắn cho khách / Lý do hủy</label>
+        <label class="form-label" for="owner_note">Lời nhắn / Lý do hủy / Ghi chú kết quả</label>
         <input class="form-control mb-3" id="owner_note" name="owner_note" maxlength="255" placeholder="VD: Mời bạn đến cổng chính, gọi số này khi tới">
-        <p class="form-text">Khi hủy, cần nhập lý do. Lời nhắn được hiển thị cho khách và gửi kèm email.</p>
+        <p class="form-text">Khi hủy hoặc ghi nhận khách không đến, cần nhập lý do / kết quả liên hệ. Lời nhắn được hiển thị cho khách và gửi kèm email.</p>
         <div class="d-grid gap-2">
-          {% for value, label, css in actions %}<button type="submit" name="status" value="{{ value }}" class="btn {{ css }}"{% if value == 'da_xem' and not can_mark_seen %} disabled title="Chưa tới giờ hẹn"{% endif %}>{{ label }}</button>{% endfor %}
+          {% for value, label, css in actions %}<button type="submit" name="status" value="{{ value }}" class="btn {{ css }}"{% if value == 'da_xem' and not can_mark_seen %} disabled title="Chưa tới giờ hẹn"{% elif value == 'khong_den' and not can_mark_no_show %} disabled title="Chỉ ghi nhận sau khi kết thúc lượt xem"{% endif %}>{{ label }}</button>{% endfor %}
         </div>
       </form>
     </section>
@@ -68,6 +71,7 @@
       </form>
     </section>
     {% endif %}
+    {% if a.status == 'het_han' or a.status == 'khong_den' %}<section class="soft-card p-4"><h2 class="h5">Nếu khách muốn hẹn lại</h2><p class="small text-muted">Trao đổi ngày mới và mời khách đặt yêu cầu mới. Lịch này vẫn được giữ trong lịch sử.</p>{% if room_available %}<a class="btn btn-outline-brand w-100" href="{% url 'public_room_detail' a.room.pk %}">Mở trang phòng để đặt lịch mới</a>{% else %}<a class="btn btn-outline-brand w-100" href="{% url 'public_rooms' %}">Xem phòng còn trống để hẹn lại</a>{% endif %}</section>{% endif %}
   </div>
 </div>
 <section class="soft-card p-3 p-md-4 mt-4"><div class="section-head"><h2>Lịch đã xác nhận cùng ngày {{ a.appointment_date|date:'d/m/Y' }}</h2></div>
@@ -76,7 +80,7 @@
 </section>
 <section class="soft-card p-3 p-md-4 mt-4">
   <div class="section-head"><h2><i class="bi bi-envelope"></i> Email cho khách</h2></div>
-  {% if email_preview_mode %}<div class="alert alert-warning small">Hệ thống đang ở chế độ xem thử email, chưa gửi thư thật đến khách. Cần cấu hình tài khoản gửi email trước khi sử dụng thực tế.</div>
+  {% if email_preview_mode %}<p class="small text-muted">Dịch vụ email chưa được kết nối. Vui lòng liên hệ khách qua số điện thoại.</p>
   {% elif email_configuration_problem %}<div class="alert alert-warning small">Chưa đủ cấu hình gửi email. Lịch hẹn vẫn được lưu; thư đang chờ có thể gửi lại sau khi cấu hình xong.</div>{% endif %}
   {% if not a.visitor_email %}<p class="text-muted small">Lịch hẹn này được tạo khi chưa thu thập email. Hãy hỏi khách và bổ sung địa chỉ nếu cần nhận thông báo.</p>{% endif %}
   <details class="mb-3"><summary class="fw-semibold">{% if a.visitor_email %}Sửa email liên hệ của khách{% else %}Bổ sung email liên hệ{% endif %}</summary>

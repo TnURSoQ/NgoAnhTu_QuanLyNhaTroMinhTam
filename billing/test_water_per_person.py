@@ -155,7 +155,7 @@ class WaterPerPersonTests(DraftBase):
         self.assertContains(page, 'đ/người/tháng')
         page = self.client.get(reverse('public_room_detail', args=[self.room.pk]))
         self.assertContains(page, 'đ/người/tháng')
-        self.assertContains(page, 'không chia theo ngày ở')
+        self.assertContains(page, 'thu trọn tháng')
 
     def test_manual_post_requires_count_and_has_no_water_meter_inputs(self):
         self.client.force_login(self.owner)

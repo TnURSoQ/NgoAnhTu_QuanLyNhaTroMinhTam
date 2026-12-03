@@ -1,0 +1,10 @@
+{% extends 'base.html' %}{% load static %}
+{% block title %}Đặt phòng {{ booking.code }} · {{ SITE_NAME }}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/reservation-owner.css' %}?v=20261202-2">{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Chi tiết đặt phòng</h1></div><a class="btn btn-outline-brand" href="{% url 'reservation_list' %}">Danh sách đặt phòng</a></div>
+<section class="soft-card reservation-standalone"><header class="reservation-detail-header"><div><p class="reservation-eyebrow">Mã đặt {{ booking.code }}</p><h2 id="ownerReservationTitle">{{ booking.guest_name }}</h2></div><span class="pill pill-{{ booking.state_tone }}">{{ booking.get_status_display }}</span></header>
+{% include 'rooms/reservations/_detail_body.html' %}
+<footer class="reservation-detail-actions">{% include 'rooms/reservations/_detail_actions.html' %}</footer></section>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/reservation-owner.js' %}?v=20261203-2" defer></script>{% endblock %}

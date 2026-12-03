@@ -16,6 +16,7 @@
 {% if a.cancelled_by %}<p style="padding:12px;background:#fcf1e8;border-radius:8px"><strong>Bên hủy lịch: {{ a.get_cancelled_by_display }}</strong><br>Lý do hủy: {{ a.cancellation_reason|default:'Không ghi lý do'|linebreaksbr }}</p>
 {% elif a.owner_note %}<p style="padding:12px;background:#fcf1e8;border-radius:8px"><strong>Lời nhắn của chủ trọ:</strong><br>{{ a.owner_note|linebreaksbr }}</p>{% endif %}
 {% if a.status == 'cho_xac_nhan' %}<p>Yêu cầu này chưa giữ giờ hoặc giữ phòng; nhà trọ sẽ xác nhận giờ cụ thể sau.</p>{% endif %}
+{% if a.outcome_note and a.outcome_note != a.owner_note %}<p><strong>Kết quả ghi nhận:</strong> {{ a.outcome_note }}</p>{% endif %}
 <p style="margin:24px 0"><a href="{{ status_url }}" style="display:inline-block;padding:12px 20px;border-radius:8px;color:#fff;background:#b55238;text-decoration:none;font-weight:bold">Tra cứu lịch hẹn</a></p>
 {% if site_phone %}<p>Điện thoại: <a href="tel:{{ site_phone }}">{{ site_phone }}</a></p>{% endif %}
 {% if reply_to %}<p>Email liên hệ: <a href="mailto:{{ reply_to }}">{{ reply_to }}</a></p>{% endif %}

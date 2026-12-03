@@ -5,7 +5,7 @@
 <div class="page-head">
   <div class="d-flex align-items-center gap-3 flex-wrap">
     <h1>Phòng P.{{ room.room_number }}</h1>
-    {% if available %}<span class="pill pill-mint">Còn trống</span>{% else %}<span class="pill pill-gray">Đã có người thuê</span>{% endif %}
+    {% if room.is_reserved %}<span class="pill pill-amber">Phòng đã được đặt</span>{% elif available %}<span class="pill pill-mint">Còn trống</span>{% else %}<span class="pill pill-gray">Chưa nhận đặt phòng</span>{% endif %}
   </div>
   <div class="price-big">{{ room.price|floatformat:"0g" }} đ<small>/tháng</small></div>
 </div>
@@ -19,8 +19,8 @@
       <div class="info-row"><span>Sức chứa tối đa</span><strong>{{ room.max_occupants }} người</strong></div>
       <div class="info-row"><span>Vị trí</span><strong>Tầng {{ room.floor }}</strong></div>
       <div class="info-row"><span>Giá thuê</span><strong>{{ room.price|floatformat:"0g" }} đ/tháng</strong></div>
-      {% if utility_rate %}<div class="info-row"><span>Điện</span><strong>{{ utility_rate.electric_price|floatformat:'0g' }} đ/kWh</strong></div><div class="info-row"><span>Nước</span><strong>{{ utility_rate.water_price|floatformat:'0g' }} {{ utility_rate.water_unit_label }}</strong></div><p class="small text-muted mt-2">Điện tính theo chỉ số sử dụng thực tế. {% if utility_rate.water_billing_method == 'per_person' %}Nước thu đủ tháng theo số người chủ trọ chốt trong kỳ, không chia theo ngày ở.{% else %}Nước tính theo chỉ số công tơ.{% endif %} Đơn giá đang áp dụng từ {{ utility_rate.effective_date|date:'d/m/Y' }}.</p>{% else %}<p class="small text-muted mt-2">Đơn giá điện nước đang được cập nhật; vui lòng hỏi chủ trọ trước khi quyết định thuê.</p>{% endif %}
-      {% if public_services %}<h3 class="h6 mt-3">Các dịch vụ có thể đăng ký</h3>{% for service in public_services %}<div class="info-row"><span>{{ service.name }}</span><strong>{{ service.unit_price|floatformat:'0g' }} đ / đơn vị</strong></div>{% endfor %}<p class="small text-muted mt-2 mb-0">Chỉ tính các dịch vụ ghi trong hợp đồng. Xác nhận số lượng, kỳ thu và tiền cọc với chủ trọ khi nhận phòng.</p>{% endif %}
+      {% if utility_rate %}<div class="info-row"><span>Điện</span><strong>{{ utility_rate.electric_price|floatformat:'0g' }} đ/kWh</strong></div><div class="info-row"><span>Nước</span><strong>{{ utility_rate.water_price|floatformat:'0g' }} {{ utility_rate.water_unit_label }}</strong></div><p class="small text-muted mt-2">Điện tính theo chỉ số sử dụng thực tế. {% if utility_rate.water_billing_method == 'per_person' %}Tiền nước tính theo số người ở, thu trọn tháng.{% else %}Nước tính theo chỉ số công tơ.{% endif %} Đơn giá đang áp dụng từ {{ utility_rate.effective_date|date:'d/m/Y' }}.</p>{% else %}<p class="small text-muted mt-2">Đơn giá điện nước đang được cập nhật; vui lòng hỏi chủ trọ trước khi quyết định thuê.</p>{% endif %}
+      {% if public_services %}<h3 class="h6 mt-3">Các dịch vụ có thể đăng ký</h3>{% for service in public_services %}<div class="info-row"><span>{{ service.name }}</span><strong>{{ service.unit_price|floatformat:'0g' }} đ/phòng/tháng</strong></div>{% endfor %}<p class="small text-muted mt-2 mb-0">Phí dịch vụ tính theo phòng mỗi tháng, chỉ thu các dịch vụ đã đăng ký trong hợp đồng.</p>{% endif %}
     </section>
     {% if room.amenity_list %}
     <section class="soft-card p-4 mb-4">
@@ -39,19 +39,34 @@
 
   <div class="col-12 col-lg-5">
     <section class="soft-card p-4 booking-card" id="dat-lich">
-      <div class="section-head"><h2>Đặt lịch xem phòng</h2></div>
+      <div class="section-head"><h2>Bạn muốn thuê phòng này?</h2></div>
       {% if available %}
-      <p class="text-muted">Chọn ngày và buổi thuận tiện để đến xem phòng trực tiếp. Chủ trọ sẽ xác nhận giờ cụ thể qua email.</p>
-      <button type="button" class="btn btn-primary w-100" data-bs-toggle="modal" data-bs-target="#roomBookingModal"><i class="bi bi-calendar-check"></i> Đặt lịch xem phòng</button>
-      <p class="small text-muted mt-3 mb-0">Yêu cầu xem phòng chưa giữ giờ hoặc giữ phòng.</p>
+      <p class="text-muted">Hẹn đến xem trước hoặc đặt cọc giữ phòng nếu bạn đã chọn được phòng phù hợp.</p>
+      <button type="button" class="btn btn-outline-brand w-100 mb-2" data-bs-toggle="modal" data-bs-target="#roomBookingModal"><i class="bi bi-calendar-check"></i> Đặt lịch xem phòng</button>
+      <button type="button" class="btn btn-primary w-100" data-bs-toggle="modal" data-bs-target="#roomReservationModal"><i class="bi bi-bookmark-check"></i> Đặt phòng ngay</button>
+      <p class="small text-muted mt-3 mb-0">Hẹn xem không giữ phòng. Đặt phòng ngay: cọc 300.000đ qua chuyển khoản, nhận phòng trong tối đa 7 ngày. Trên 3 ngày cần chủ trọ duyệt trước khi chuyển cọc.</p>
       {% else %}
-      <div class="alert alert-warning mb-3">Phòng này đã có người thuê nên không đặt lịch được.</div>
+      <div class="alert alert-warning mb-3">{% if room.is_reserved %}Phòng đang được giữ cho khách khác. Bạn vẫn có thể xem thông tin, nhưng chưa thể đặt phòng hoặc lịch xem.{% elif room.status == 'dang_thue' %}Phòng này đã có người thuê nên không đặt phòng hoặc lịch xem được.{% else %}Phòng này chưa nhận đặt phòng hoặc lịch xem.{% endif %}</div>
       <a class="btn btn-outline-brand" href="{% url 'public_rooms' %}">Xem phòng trống khác</a>
       {% endif %}
     </section>
   </div>
 </div>
 {% if available %}
+<div class="modal fade room-booking-modal" id="roomReservationModal" tabindex="-1" aria-labelledby="roomReservationTitle" aria-hidden="true"{% if reservation_form.errors %} data-open-on-load="true"{% endif %}>
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable"><div class="modal-content">
+    <div class="modal-header"><div><h2 class="modal-title h5" id="roomReservationTitle">Đặt phòng P.{{ room.room_number }}</h2><p class="small text-muted mb-0 mt-1">Cọc 300.000đ · Nhận phòng trong tối đa 7 ngày</p></div><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng form đặt phòng"></button></div>
+    <form method="post" action="{% url 'reservation_create' room.pk %}" novalidate>
+      <div class="modal-body">{% csrf_token %}{% for error in reservation_form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endfor %}
+        <div class="booking-fields">{% for field in reservation_form %}{% if field.is_hidden %}{{ field }}{% elif field.name != 'accepted' %}<div class="booking-field{% if field.name == 'guest_name' %} booking-field-wide{% endif %}"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }} <span class="text-danger">*</span></label>{{ field }}{% for error in field.errors %}<div class="text-danger small mt-1" role="alert">{{ error }}</div>{% endfor %}</div>{% endif %}{% endfor %}</div>
+        <p class="small text-muted mt-3" data-arrival-guide>Chọn ngày giờ nhận phòng theo giờ Việt Nam. Trong 3 ngày: chuyển cọc ngay; trên 3 ngày: chờ chủ trọ duyệt.</p>
+        <div class="bg-light rounded-3 p-3 mt-3 small">{% include 'rooms/reservations/_policy_before_booking.html' %}</div>
+        <p class="small mt-3 mb-2"><a href="{% url 'public_policies' %}#dat-phong" target="_blank" rel="noopener">Chính sách đặt phòng</a> · <a href="{% url 'public_policies' %}#bao-mat" target="_blank" rel="noopener">Bảo vệ thông tin</a></p>
+        <label class="d-flex gap-2 align-items-start mt-3 small">{{ reservation_form.accepted }}<span>{{ reservation_form.accepted.label }}</span></label>{% for error in reservation_form.accepted.errors %}<div class="text-danger small" role="alert">{{ error }}</div>{% endfor %}
+      </div><div class="modal-footer"><button class="btn btn-outline-brand" type="button" data-bs-dismiss="modal">Đóng</button><button class="btn btn-primary" type="submit" data-reservation-submit{% if not reservation_form.accepted.value %} disabled{% endif %}>Tiếp tục</button></div>
+    </form>
+  </div></div>
+</div>
 <div class="modal fade room-booking-modal" id="roomBookingModal" tabindex="-1" aria-labelledby="roomBookingTitle" aria-describedby="roomBookingDescription" aria-hidden="true"{% if form.errors %} data-open-on-load="true"{% endif %}>
   <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable"><div class="modal-content">
     <div class="modal-header"><div><h2 class="modal-title h5" id="roomBookingTitle">Đặt lịch xem phòng P.{{ room.room_number }}</h2><p class="small text-muted mb-0 mt-1">{{ room.price|floatformat:'0g' }} đ/tháng</p></div><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng form đặt lịch"></button></div>
@@ -60,12 +75,13 @@
         <p class="small text-muted" id="roomBookingDescription">Chọn ngày, buổi và thông tin liên hệ. Chủ trọ sẽ xác nhận giờ xem cụ thể qua email.</p>
         {% csrf_token %}
         {% for e in form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ e }}</div>{% endfor %}
-        {% for field in form %}<div class="mb-3">
+        <div class="booking-fields">{% for field in form %}<div class="booking-field{% if field.name == 'visitor_name' or field.name == 'note' %} booking-field-wide{% endif %}">
           <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span class="text-danger">*</span>{% endif %}</label>{{ field }}
           {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
           {% for e in field.errors %}<div class="text-danger small mt-1" role="alert">{{ e }}</div>{% endfor %}
-        </div>{% endfor %}
+        </div>{% endfor %}</div>
         <p class="text-muted small mb-0">Yêu cầu này chưa giữ giờ hoặc giữ phòng. Hãy kiểm tra email trước khi đặt.</p>
+        <p class="small mt-2 mb-0"><a href="{% url 'public_policies' %}#lich-xem" target="_blank" rel="noopener">Chính sách lịch xem</a> · <a href="{% url 'public_policies' %}#bao-mat" target="_blank" rel="noopener">Bảo vệ thông tin</a></p>
       </div>
       <div class="modal-footer"><button type="button" class="btn btn-outline-brand" data-bs-dismiss="modal">Đóng</button><button type="submit" class="btn btn-primary"><i class="bi bi-calendar-check"></i> Gửi yêu cầu đặt lịch</button></div>
     </form>
@@ -73,4 +89,4 @@
 </div>
 {% endif %}
 {% endblock %}
-{% block scripts %}<script src="{% static 'js/public-room-detail.js' %}?v=20261124-2" defer></script>{% endblock %}
+{% block scripts %}<script src="{% static 'js/owner-room-gallery.js' %}?v=20261130-2" defer></script><script src="{% static 'js/public-room-detail.js' %}?v=20261203-1" defer></script>{% endblock %}

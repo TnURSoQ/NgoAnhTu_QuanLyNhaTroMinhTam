@@ -1,0 +1,6 @@
+<div class="small mt-1">
+{% if item.delivery_state == 'sent' %}<span class="text-success">Đã gửi email lúc {{ item.email_sent_at|date:'H:i d/m/Y' }}</span>
+{% elif item.delivery_state == 'superseded' %}<span class="text-muted">Không gửi · Đã có thông tin mới hơn hoặc hết hiệu lực</span>
+{% else %}<span class="{% if item.delivery_state == 'failed' %}text-danger{% else %}text-muted{% endif %}">{{ item.delivery_label }}</span>{% if item.delivery_error %}<p class="mb-1">{{ item.delivery_error }}</p>{% endif %}{% if item.email_attempts %}<span class="text-muted"> · Đã thử {{ item.email_attempts }} lần</span>{% endif %}
+{% if item.delivery_state == 'failed' or item.delivery_state == 'pending' %}<form method="post" action="{% url 'reservation_detail' booking.pk %}" class="d-inline-block ms-2">{% csrf_token %}<input type="hidden" name="action" value="retry_email"><input type="hidden" name="event_id" value="{{ item.pk }}">{% if is_modal %}<input type="hidden" name="return_to_list" value="1">{% endif %}<button class="btn btn-outline-brand btn-sm"{% if email_problem %} disabled{% endif %}>Gửi lại</button></form>{% endif %}{% endif %}
+</div>

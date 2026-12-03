@@ -113,7 +113,7 @@ def maintenance_list(request):
         items = [item for item in items if any(query in normalize(value) for value in (
             item.display_code, item.room.room_number, item.tenant.full_name, item.title))]
     return _owner_render(request, 'support/maintenance_list.html', {
-        'items': items, 'tabs': tabs, 'status': status, 'q': q,
+        'items': items, 'tabs': tabs, 'status': status, 'q': q, 'bulk_select':True,
     })
 
 

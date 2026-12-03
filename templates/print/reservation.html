@@ -1,0 +1,28 @@
+{% extends 'print/base.html' %}{% load static %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/reservation-print.css' %}">{% endblock %}
+{% block content %}
+<p><strong>Mã đặt:</strong> {{ booking.code }} · <strong>Ngày đặt:</strong> {{ booking.created_at|date:'H:i d/m/Y' }}</p>
+<h2>Thông tin khách và phòng</h2>
+<table class="reservation-document-table"><tbody>
+  <tr><th>Khách đặt</th><td>{{ booking.guest_name }}</td></tr><tr><th>Số điện thoại</th><td>{{ booking.phone }}</td></tr><tr><th>Email</th><td>{{ booking.email }}</td></tr>
+  <tr><th>Phòng</th><td>P.{{ booking.room.room_number }} · Tầng {{ booking.room.floor }}</td></tr><tr><th>Giá thuê đã báo</th><td>{{ booking.quoted_monthly_rent|floatformat:'0g' }} đ/tháng</td></tr>
+  <tr><th>Trạng thái đặt phòng</th><td>{{ booking.get_status_display }}</td></tr><tr><th>Trạng thái cọc</th><td>{{ booking.get_settlement_display }}</td></tr>
+  <tr><th>Hạn thanh toán cọc</th><td>{{ booking.payment_deadline|date:'H:i d/m/Y'|default:'Sau khi được duyệt' }}</td></tr><tr><th>Thời gian nhận đủ cọc</th><td>{{ booking.paid_at|date:'H:i d/m/Y'|default:'Chưa nhận đủ cọc' }}</td></tr>
+  <tr><th>Hạn nhận phòng</th><td>{{ booking.hold_until|date:'H:i d/m/Y'|default:'Chưa giữ phòng' }}</td></tr><tr><th>Thời gian đến nhận phòng</th><td>{{ booking.arrived_at|date:'H:i d/m/Y'|default:'Chưa ghi nhận' }}</td></tr>
+  {% if booking.contract %}<tr><th>Hợp đồng</th><td>{{ booking.contract.display_code }}</td></tr>{% endif %}
+  {% if booking.closed_at %}<tr><th>Thời gian kết thúc lượt đặt</th><td>{{ booking.closed_at|date:'H:i d/m/Y' }}</td></tr><tr><th>Lý do</th><td>{{ close_reason|linebreaksbr }}</td></tr>{% endif %}
+</tbody></table>
+{% if booking.planned_arrival_at %}<p><strong>Dự kiến nhận phòng:</strong> {{ booking.planned_arrival_at|date:'H:i d/m/Y' }}</p>{% endif %}{% if booking.approval_deadline %}<p><strong>Hạn duyệt thời hạn:</strong> {{ booking.approval_deadline|date:'H:i d/m/Y' }}</p>{% endif %}{% if booking.approved_at %}<p><strong>Đã duyệt:</strong> {{ booking.approved_at|date:'H:i d/m/Y' }}</p>{% endif %}
+{% if booking.change_requested_at %}<p><strong>Đổi ngày nhận phòng:</strong> {{ booking.change_arrival_at|date:'H:i d/m/Y' }} · {{ booking.get_change_status_display }}<br>Lý do: {{ booking.change_reason }}{% if booking.change_note %}<br>Phản hồi: {{ booking.change_note }}{% endif %}</p>{% endif %}
+<h2>Tình hình tiền cọc</h2>
+<table class="reservation-document-table"><tbody><tr><th>Cọc đặt phòng</th><td class="number">{{ booking.deposit_amount|floatformat:'0g' }} đ</td></tr><tr><th>Cọc đã nhận</th><td class="number">{{ received|floatformat:'0g' }} đ</td></tr><tr><th>Cọc còn giữ</th><td class="number">{{ balance|floatformat:'0g' }} đ</td></tr><tr><th>Đã hoàn cọc</th><td class="number">{{ refunded|floatformat:'0g' }} đ</td></tr><tr><th>Đã chuyển vào cọc hợp đồng</th><td class="number">{{ transferred|floatformat:'0g' }} đ</td></tr><tr><th>Cọc không hoàn theo kết quả đã ghi nhận</th><td class="number">{{ forfeited|floatformat:'0g' }} đ</td></tr></tbody></table>
+{% if booking.receiver_account %}<p><strong>Tài khoản nhận cọc:</strong> {{ booking.receiver_account }} · {{ booking.receiver_name }}</p>{% endif %}
+{% if booking.refund_account %}<p><strong>Tài khoản nhận hoàn đã cung cấp:</strong> {{ booking.refund_bank }} · {{ booking.refund_account }} · {{ booking.refund_holder }}</p>{% endif %}
+{% if booking.review_state %}<h2>Đối chiếu tiền cọc · {{ booking.get_review_state_display }}</h2><p>{{ booking.review_reason|linebreaksbr }}</p>{% if booking.review_note %}<p>{{ booking.review_note|linebreaksbr }}</p>{% endif %}{% if booking.review_state == 'proposed' %}<p>Đề xuất hoàn: {{ booking.review_refund_amount|floatformat:'0g' }} đ · Đề xuất giữ: {{ review_retained|floatformat:'0g' }} đ. Chưa ghi nhận khách đồng ý.</p>{% endif %}{% endif %}
+{% if booking.compensation_due %}<h2>Phạt cọc chủ trọ phải chi trả riêng</h2><p>Tổng phải trả thêm: {{ booking.compensation_due|floatformat:'0g' }} đ · Đã chi trả: {{ compensation_paid|floatformat:'0g' }} đ · Còn phải trả: {{ compensation_remaining|floatformat:'0g' }} đ. Khoản này không giảm tiền cọc phải hoàn.</p>{% endif %}
+{% if review_deadline %}<p><strong>Hạn phản hồi đối chiếu:</strong> {{ review_deadline|date:'H:i d/m/Y' }}</p>{% endif %}{% if payout_deadline %}<p><strong>Hạn chuyển hoàn / phạt cọc:</strong> {{ payout_deadline|date:'H:i d/m/Y' }}</p>{% endif %}
+<h2>Giao dịch cọc</h2>
+<table><thead><tr><th>Mã giao dịch</th><th>Thời gian</th><th>Loại giao dịch</th><th>Số tiền</th><th>Tham chiếu / Ghi chú</th></tr></thead><tbody>{% for entry in entries %}<tr><td>CDP{{ entry.pk|stringformat:'06d' }}</td><td>{{ entry.occurred_at|date:'H:i d/m/Y' }}</td><td>{{ entry.get_kind_display }}</td><td class="number">{{ entry.amount|floatformat:'0g' }} đ</td><td>{% if entry.bank_event %}{{ entry.bank_event.reference_code }}{% else %}{{ entry.reference }}{% endif %}<br>{{ entry.note|linebreaksbr }}</td></tr>{% empty %}<tr><td colspan="5">Chưa có giao dịch cọc.</td></tr>{% endfor %}</tbody></table>
+<h2>Chính sách đã đồng ý</h2>
+{% include 'rooms/reservations/_policy_sections.html' %}
+{% endblock %}

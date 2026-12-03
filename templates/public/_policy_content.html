@@ -1,0 +1,128 @@
+<article class="policy-page" aria-labelledby="policyTitle">
+  <header class="policy-intro">
+    <div><span class="policy-eyebrow">NHÀ TRỌ MINH TÂM</span><h1 id="policyTitle">Chính sách</h1><p>Thông tin cần biết khi đặt lịch, đặt phòng và thuê ở tại Minh Tâm.</p></div>
+    <p class="policy-updated">Cập nhật <time datetime="{{ policy_updated_on|date:'Y-m-d' }}">{{ policy_updated_on|date:'d/m/Y' }}</time></p>
+  </header>
+  <div class="policy-summary" aria-label="Các mốc đặt phòng">
+    <a href="#dat-phong"><span>Cọc đặt phòng</span><strong>300.000<span>đ</span></strong><small>Cộng vào cọc hợp đồng khi ký</small></a>
+    <a href="#dat-phong"><span>Dự kiến nhận phòng</span><strong>Trong 7 ngày</strong><small>Trên 3 ngày cần chủ trọ duyệt</small></a>
+    <a href="#dat-phong"><span>Đối chiếu và hoàn cọc</span><strong>48 giờ / 72 giờ</strong><small>Xem điều kiện và thời hạn bên dưới</small></a>
+  </div>
+  <div class="policy-layout">
+    <aside class="policy-sidebar">
+      <nav class="policy-toc" aria-label="Nội dung chính sách"><h2>Nội dung chính</h2><ol>{% for anchor,label in policy_topics %}<li><a href="#{{ anchor }}"><span aria-hidden="true">{{ forloop.counter|stringformat:'02d' }}</span>{{ label }}</a></li>{% endfor %}</ol></nav>
+      <div class="policy-help"><h2>Cần trao đổi thêm?</h2><p>Liên hệ chủ trọ trước khi đặt cọc hoặc ký hợp đồng nếu có điều khoản chưa rõ.</p>{% if SITE_PHONE %}<a href="tel:{{ SITE_PHONE }}"><i class="bi bi-telephone" aria-hidden="true"></i>{{ SITE_PHONE }}</a>{% endif %}{% if SITE_ADDRESS %}<p class="policy-address">{{ SITE_ADDRESS }}</p>{% endif %}<a class="policy-help-link" href="{% url 'reservation_lookup' %}">Tra cứu đặt phòng <span aria-hidden="true">→</span></a></div>
+    </aside>
+    <div class="policy-content">
+      <p class="policy-scope">Chính sách dành cho khách tìm phòng và người thuê tại Minh Tâm. Giá thuê, thời hạn, tiền cọc thuê và dịch vụ cụ thể được hai bên xác nhận trước khi ký hợp đồng. Các thỏa thuận phải phù hợp pháp luật và bảo đảm quyền lợi của cả hai bên.</p>
+
+      <section class="policy-section" id="lich-xem" aria-labelledby="policyViewing"><header><span class="policy-number" aria-hidden="true">01</span><h2 id="policyViewing">Lịch xem phòng</h2></header>
+        <ul><li>Khách chọn phòng, ngày và buổi muốn đến xem, cung cấp đúng họ tên, số điện thoại và email để nhận thông tin lịch hẹn.</li>
+          <li>Ngày giờ xem phòng có hiệu lực sau khi chủ trọ xác nhận. Vui lòng kiểm tra trang tra cứu và email trước khi đến; mỗi lượt xem dự kiến 30 phút.</li>
+          <li>Khách có thể hủy lịch trước giờ hẹn tại trang tra cứu. Nếu muốn đổi giờ hoặc đến muộn, vui lòng liên hệ chủ trọ để thống nhất.</li>
+          <li>Nếu chưa được xác nhận trước khi buổi hẹn kết thúc, khách có thể chọn lịch mới. Trường hợp đã được xác nhận nhưng không đến được, vui lòng báo lại để sắp xếp buổi khác.</li>
+          <li>Đặt lịch xem không giữ riêng phòng và không phải đặt cọc. Nếu phòng được khách khác đặt cọc trước buổi xem, chủ trọ sẽ thông báo hủy lịch; khách có thể chọn phòng khác phù hợp.</li></ul>
+        <a class="policy-text-link" href="{% url 'appointment_lookup' %}">Tra cứu lịch hẹn <span aria-hidden="true">→</span></a>
+      </section>
+
+      <section class="policy-section" id="dat-phong" aria-labelledby="policyBooking"><header><span class="policy-number" aria-hidden="true">02</span><h2 id="policyBooking">Đặt phòng và tiền cọc</h2></header>
+        <p>Khách có thể đặt phòng trực tiếp mà không cần đến xem trước. Trước khi thanh toán, vui lòng kiểm tra đúng phòng, giá thuê, tiện ích và ngày giờ nhận phòng.</p>
+        <div class="policy-callout"><strong>Hủy đặt phòng và hoàn cọc</strong><ul class="mt-2 mb-0">
+          <li><strong>Chưa được giữ phòng:</strong> nếu đã chuyển tiền, khách được hoàn khoản đã chuyển sau khi đối chiếu.</li>
+          <li><strong>Đã được giữ phòng, khách tự hủy do đổi ý:</strong> không hoàn cọc đặt phòng 300.000đ, kể cả khi hủy trước ngày giờ nhận phòng. Điều kiện này áp dụng cho cả lịch nhận phòng trong 3 ngày và trên 3 đến 7 ngày. Tiền chuyển dư vẫn được hoàn.</li>
+          <li><strong>Khách có lý do chính đáng khiến không thể nhận phòng:</strong> chọn đề nghị hỗ trợ hoàn cọc và nêu rõ hoàn cảnh, thời điểm phát sinh. Chủ trọ xem xét hoàn toàn bộ hoặc một phần sau khi đối chiếu và trao đổi với khách.</li>
+          <li><strong>Chủ trọ có lỗi, không giao phòng đúng cam kết:</strong> hoàn tiền cọc đã nhận và trả thêm 300.000đ phạt cọc.</li>
+          <li><strong>Bất khả kháng, trở ngại khách quan hoặc cả hai bên cùng có lỗi:</strong> hai bên đối chiếu nguyên nhân để hoàn cọc, không phạt cọc. Nếu chưa thống nhất, khách có thể đề nghị đối chiếu lại.</li>
+        </ul><p>Phòng chỉ được giữ sau khi nhận đủ cọc hợp lệ. Hủy lịch xem phòng không phát sinh tiền cọc.</p></div>
+        {% include 'rooms/reservations/_policy_sections.html' %}
+        <p>Vui lòng thanh toán đúng số tiền và nội dung chuyển khoản được cung cấp. Nếu chuyển thiếu, chuyển dư, sai nội dung hoặc chưa thấy xác nhận sau khi đã chuyển, hãy lưu chứng từ và liên hệ chủ trọ; không chuyển thêm khi chưa kiểm tra.</p>
+        <p>Với các lượt đặt đã có, điều kiện được khách xác nhận tại thời điểm đặt phòng tiếp tục được áp dụng trong phạm vi phù hợp pháp luật. Khách có thể xem lại tại trang tra cứu của mình.</p>
+        <a class="policy-text-link" href="{% url 'reservation_lookup' %}">Tra cứu đặt phòng <span aria-hidden="true">→</span></a>
+      </section>
+
+      <section class="policy-section" id="thanh-toan" aria-labelledby="policyPayment"><header><span class="policy-number" aria-hidden="true">03</span><h2 id="policyPayment">Giá thuê và thanh toán</h2></header>
+        <h3>Các khoản cần thanh toán</h3><ul>
+          <li>Giá thuê, kỳ thanh toán, ngày đến hạn, tiền cọc thuê và các khoản dịch vụ được thông báo trước, ghi trong hợp đồng hoặc phụ lục đã thống nhất.</li>
+          <li>Tiền cọc đặt phòng và tiền cọc thuê là hai khoản có mục đích khác nhau. Khi ký hợp đồng, 300.000đ đặt phòng được tính vào khoản cọc thuê, khách chỉ thanh toán phần còn thiếu theo thỏa thuận.</li>
+          <li>Tiền phòng tháng đầu được tính trọn tháng hoặc theo số ngày ở thực tế, tùy thỏa thuận ghi trong hợp đồng. Nếu tính theo ngày: giá tháng × số ngày tính tiền / số ngày của tháng.</li>
+          <li>Thay đổi giá thuê, phí dịch vụ hoặc điều kiện thanh toán phải được thông báo và thống nhất theo hợp đồng, không áp dụng khoản thu chưa được thỏa thuận.</li></ul>
+        <h3>Điện, nước và dịch vụ</h3><ul>
+          <li>Tiền điện được tính theo số kWh sử dụng qua công tơ và mức giá áp dụng đúng quy định đối với người thuê nhà. Khách có thể đề nghị kiểm tra chỉ số, đơn giá và căn cứ tính tiền.</li>
+          {% if utility_rate.water_billing_method == 'metered' %}<li>Tiền nước tính theo công tơ: lượng nước sử dụng × đơn giá/m³ đã công bố. Chỉ số và số tiền được thể hiện trên hóa đơn.</li>{% elif utility_rate.water_billing_method == 'per_person' %}<li>Tiền nước tính theo số người ở với đơn giá/người/tháng đã công bố, thu trọn tháng. Số người tính tiền được thể hiện trên từng hóa đơn để kiểm tra.</li>{% else %}<li>Cách tính nước theo người hoặc theo công tơ, đơn giá và kỳ thu được thông báo trong thông tin phòng và xác nhận khi ký hợp đồng.</li>{% endif %}
+          <li>Wi-Fi, vệ sinh và rác tính theo phòng/tháng đối với dịch vụ đã đăng ký. Các dịch vụ khác, nếu có, phải có tên, đơn vị tính và mức phí rõ ràng.</li>
+          <li>Nếu hóa đơn có thông tin chưa chính xác, người thuê liên hệ chủ trọ để kiểm tra trước khi thanh toán phần đang có vướng mắc.</li></ul>
+        <h3>Hình thức thanh toán</h3><ul>
+          <li><strong>Tiền mặt:</strong> người thuê gửi yêu cầu thu tiền và giao tiền trực tiếp cho chủ trọ. Yêu cầu gửi trên website chưa phải xác nhận đã thanh toán; khách kiểm tra xác nhận của chủ trọ sau khi giao tiền.</li>
+          <li><strong>Chuyển khoản:</strong> kiểm tra đúng ngân hàng, chủ tài khoản, số tài khoản, số tiền và nội dung tại trang thanh toán. Chỉ chuyển tiền khi có thông tin nhận tiền rõ ràng.</li>
+          <li>Cọc đặt phòng chỉ thanh toán bằng chuyển khoản. Tiền thuê và hóa đơn có thể thanh toán bằng tiền mặt hoặc chuyển khoản.</li>
+          <li>Khách giữ chứng từ chuyển khoản hoặc phiếu thu để đối chiếu. Khi đã giao tiền hoặc chuyển khoản, không thanh toán lại chỉ vì trang chưa cập nhật.</li></ul>
+      </section>
+
+      <section class="policy-section" id="nhan-phong" aria-labelledby="policyMovein"><header><span class="policy-number" aria-hidden="true">04</span><h2 id="policyMovein">Nhận phòng và người ở</h2></header>
+        <ul><li>Hai bên kiểm tra tình trạng phòng, thiết bị, chìa khóa, chỉ số điện nước và các khoản tiền đã giao trước khi ký hợp đồng, bàn giao phòng.</li>
+          <li>Hợp đồng cần ghi rõ các bên, phòng thuê, giá thuê, thời hạn, tiền cọc, dịch vụ, trách nhiệm sửa chữa và điều kiện chấm dứt. Người ký đáp ứng điều kiện giao kết; trường hợp cần người đại diện thì thực hiện theo pháp luật.</li>
+          <li>Người thuê cung cấp thông tin cần thiết, chính xác để lập hợp đồng và thực hiện thủ tục cư trú theo quy định. Nhà trọ không yêu cầu giao giữ bản gốc giấy tờ tùy thân.</li>
+          <li>Số người ở không vượt sức chứa đã công bố và thỏa thuận thuê. Khi thêm hoặc thay đổi người ở, người thuê thông báo, thống nhất với chủ trọ và thực hiện thủ tục cư trú cần thiết.</li>
+          <li>Không tự ý cho thuê lại, chuyển giao phòng hoặc sử dụng phòng sai mục đích đã thỏa thuận. Khách đến thăm, lưu trú thực hiện theo nội quy và quy định về cư trú.</li></ul>
+      </section>
+
+      <section class="policy-section" id="sinh-hoat" aria-labelledby="policyLiving"><header><span class="policy-number" aria-hidden="true">05</span><h2 id="policyLiving">Sinh hoạt và tiện ích</h2></header>
+        <h3>Không gian chung và sự riêng tư</h3><ul>
+          <li>Giữ vệ sinh phòng, hành lang và khu vực chung; bỏ rác đúng nơi, không gây tiếng ồn ảnh hưởng người khác, đặc biệt vào giờ nghỉ.</li>
+          <li>Sử dụng nơi để xe, thang bộ, thang máy và thiết bị chung đúng hướng dẫn. Không để đồ đạc cản lối đi hoặc lối thoát hiểm.</li>
+          <li>Tiện ích riêng được mô tả trong từng phòng. Máy giặt riêng sử dụng theo bàn giao; máy giặt chung sử dụng theo hướng dẫn tại khu giặt, giữ sạch và lấy đồ đúng lúc.</li>
+          <li>Chủ trọ tôn trọng chỗ ở và sự riêng tư của người thuê. Việc vào phòng để kiểm tra, sửa chữa cần được thông báo và thống nhất, trừ tình huống khẩn cấp hoặc trường hợp pháp luật cho phép.</li></ul>
+        <h3>Thú cưng</h3>
+        {% if property_info.pets_allowed == True %}<p>Minh Tâm cho phép nuôi thú cưng tại tất cả các phòng. Người nuôi giữ vệ sinh, kiểm soát tiếng ồn, bảo đảm an toàn ở khu vực chung và thực hiện yêu cầu tiêm phòng, quản lý vật nuôi theo quy định. Hư hỏng hoặc thiệt hại do vật nuôi được đối chiếu theo trách nhiệm thực tế.</p>
+        {% elif property_info.pets_allowed == False %}<p>Nhà trọ hiện không tiếp nhận thú cưng. Khách vui lòng trao đổi với chủ trọ trước khi quyết định thuê nếu có nhu cầu nuôi vật nuôi.</p>
+        {% else %}<p>Khách có nhu cầu nuôi thú cưng cần trao đổi và xác nhận với chủ trọ trước khi đặt cọc hoặc ký hợp đồng. Quy định áp dụng chung cho các phòng tại nhà trọ.</p>{% endif %}
+        <h3>An toàn và phòng cháy, chữa cháy</h3><ul>
+          <li>Tuân thủ hướng dẫn an toàn, biết vị trí lối thoát hiểm và thiết bị chữa cháy; không di chuyển, che khuất hoặc sử dụng sai mục đích thiết bị an toàn.</li>
+          <li>Không tự đấu nối điện, sử dụng thiết bị hư hỏng hoặc cất giữ vật liệu, chất dễ cháy nổ trái quy định. Việc sạc xe và sử dụng thiết bị công suất lớn thực hiện tại nơi, theo hướng dẫn an toàn của nhà trọ.</li>
+          <li>Khi có nguy cơ mất an toàn, ưu tiên bảo vệ người, cảnh báo người xung quanh và liên hệ lực lượng khẩn cấp, chủ trọ để được hỗ trợ.</li></ul>
+      </section>
+
+      <section class="policy-section" id="sua-chua" aria-labelledby="policyRepair"><header><span class="policy-number" aria-hidden="true">06</span><h2 id="policyRepair">Sửa chữa và bảo quản</h2></header>
+        <ul><li>Người thuê báo sớm hư hỏng qua mục yêu cầu sửa chữa hoặc liên hệ trực tiếp, mô tả vị trí, tình trạng và gửi ảnh nếu cần. Với sự cố nguy hiểm, ngừng sử dụng thiết bị và báo ngay.</li>
+          <li>Chủ trọ và người thuê thống nhất thời gian vào phòng để kiểm tra, sửa chữa. Chủ trọ thực hiện nghĩa vụ bảo đảm điều kiện sử dụng và sửa chữa thuộc trách nhiệm của bên cho thuê theo hợp đồng, pháp luật.</li>
+          <li>Chi phí do lỗi của người thuê hoặc người do người thuê đưa vào được xác định theo nguyên nhân, thiệt hại và thỏa thuận hợp pháp. Hao mòn thông thường không bị tính là hư hỏng do lỗi người thuê.</li>
+          <li>Không tự tháo lắp, thay đổi kết cấu hoặc sửa chữa lớn khi chưa thống nhất. Các khoản người thuê phải trả cần được thông báo rõ nội dung và căn cứ.</li></ul>
+      </section>
+
+      <section class="policy-section" id="tra-phong" aria-labelledby="policyMoveout"><header><span class="policy-number" aria-hidden="true">07</span><h2 id="policyMoveout">Gia hạn và trả phòng</h2></header>
+        <h3>Gia hạn hoặc kết thúc thuê</h3><ul>
+          <li>Khách muốn ở tiếp trao đổi trước ngày hết hạn; việc gia hạn, giá thuê và điều kiện mới cần được hai bên xác nhận.</li>
+          <li>Khi dự kiến trả phòng, người thuê thông báo ngày bàn giao theo thời hạn báo trước trong hợp đồng. Trường hợp đơn phương chấm dứt, căn cứ chấm dứt và thời hạn thông báo thực hiện theo pháp luật và thỏa thuận hợp pháp.</li>
+          <li>Không tự áp dụng phạt, mất toàn bộ tiền cọc hoặc cưỡng chế trả phòng chỉ từ một thông báo trễ thanh toán. Hai bên đối chiếu nghĩa vụ và giải quyết đúng căn cứ, trình tự theo quy định.</li></ul>
+        <h3>Bàn giao và hoàn cọc thuê</h3><ul>
+          <li>Hai bên kiểm tra phòng, thiết bị, chìa khóa, chỉ số công tơ và các khoản còn phải thanh toán; lập nội dung bàn giao, xác nhận khoản đã trả và số tiền cọc còn lại.</li>
+          <li>Khoản khấu trừ cọc phải có nội dung, số tiền và căn cứ theo hợp đồng, pháp luật. Người thuê được xem, đối chiếu và phản hồi về khoản khấu trừ.</li>
+          <li>Số cọc thuê được hoàn sau khi trừ các nghĩa vụ hợp lệ; ngày hoàn và tài khoản nhận được xác nhận khi thanh lý hợp đồng. Thời hạn hoàn cọc đặt phòng ở mục 02 không thay thế thỏa thuận thanh lý cọc thuê.</li>
+          <li>Nếu có vướng mắc, hai bên trao đổi phần chưa thống nhất, lưu chứng từ và thực hiện quyền yêu cầu giải quyết theo pháp luật.</li></ul>
+      </section>
+
+      <section class="policy-section" id="bao-mat" aria-labelledby="policyPrivacy"><header><span class="policy-number" aria-hidden="true">08</span><h2 id="policyPrivacy">Bảo vệ thông tin</h2></header>
+        <h3>Thông tin và mục đích sử dụng</h3><p>Nhà trọ Minh Tâm quản lý thông tin được cung cấp để giải quyết yêu cầu thuê ở. Dữ liệu cần thiết có thể gồm thông tin liên hệ, lịch hẹn, đặt phòng, hồ sơ hợp đồng và cư trú, hóa đơn, giao dịch, tài khoản nhận hoàn, nội dung trao đổi và ảnh gửi kèm. Thông tin được sử dụng đúng mục đích đã thông báo hoặc căn cứ pháp luật; không mua bán dữ liệu cá nhân.</p>
+        <h3>Người được tiếp cận và lưu trữ</h3><p>Chỉ người có nhiệm vụ được tiếp cận thông tin phù hợp. Dịch vụ email, ngân hàng, đơn vị hỗ trợ chuyển khoản hoặc cung cấp hạ tầng có thể xử lý phần thông tin cần thiết để thực hiện dịch vụ. Việc cung cấp cho cơ quan có thẩm quyền thực hiện theo quy định. Nhà trọ không công khai hồ sơ cá nhân, giấy tờ tùy thân hay tài khoản nhận hoàn.</p><p>Thông tin được lưu trong thời gian cần cho việc thực hiện thỏa thuận, giải quyết yêu cầu và nghĩa vụ lưu trữ bắt buộc; được xóa hoặc ẩn danh khi không còn mục đích, căn cứ lưu trữ hợp pháp.</p>
+        <h3>Quyền và liên hệ về thông tin cá nhân</h3><p>Khách có thể đề nghị xem, sửa, cung cấp, xóa, hạn chế xử lý, phản đối xử lý hoặc rút lại sự đồng ý theo pháp luật. Gửi yêu cầu cho chủ trọ theo thông tin liên hệ tại trang này để được kiểm tra đúng người yêu cầu và phản hồi; trường hợp cần giữ hồ sơ theo luật sẽ được giải thích. Việc đọc trang chính sách không thay cho sự đồng ý trong những trường hợp pháp luật yêu cầu.</p>
+        <h3>Bảo vệ tài khoản và khi sử dụng website</h3><p>Giữ kín mật khẩu, mã tra cứu và đường dẫn riêng của lượt đặt. Nhà trọ không yêu cầu mật khẩu ngân hàng hay mã xác thực giao dịch. Website sử dụng cookie cần thiết để đăng nhập, giữ phiên và bảo vệ biểu mẫu; các tài nguyên giao diện tải từ nhà cung cấp bên ngoài có thể tiếp nhận thông tin kết nối như địa chỉ IP theo dịch vụ của họ.</p>
+      </section>
+
+      <section class="policy-section" id="ho-tro" aria-labelledby="policySupport"><header><span class="policy-number" aria-hidden="true">09</span><h2 id="policySupport">Hỗ trợ và giải quyết phản ánh</h2></header>
+        <ul><li>Khách liên hệ chủ trọ tại {% if SITE_PHONE %}<a href="tel:{{ SITE_PHONE }}">{{ SITE_PHONE }}</a>{% else %}thông tin liên hệ trên website{% endif %}{% if SITE_ADDRESS %} hoặc trực tiếp tại {{ SITE_ADDRESS }}{% endif %}. Khi cần đối chiếu, cung cấp mã đặt, mã hóa đơn hoặc thông tin hợp đồng, nội dung vướng mắc và chứng từ liên quan.</li>
+          <li>Chủ trọ tiếp nhận, kiểm tra thông tin và trao đổi phương án giải quyết. Đề nghị đối chiếu cọc đặt phòng được phản hồi trong 48 giờ; thời hạn chuyển hoàn áp dụng theo mục 02.</li>
+          <li>Khách có quyền yêu cầu thương lượng, hòa giải, gửi phản ánh đến cơ quan bảo vệ quyền lợi người tiêu dùng hoặc cơ quan có thẩm quyền, khởi kiện theo pháp luật. Không có điều khoản nào tại đây loại trừ các quyền hợp pháp đó.</li>
+          <li>Nội dung cập nhật được công bố tại trang này. Thay đổi liên quan đến lượt đặt, hợp đồng đã có cần được thông báo, thỏa thuận theo pháp luật; không tự thay điều kiện đã được hai bên xác nhận.</li></ul>
+        <details class="policy-references"><summary>Văn bản pháp luật tham khảo</summary><ul>
+          <li><a href="https://vanban.chinhphu.vn/?classid=1&amp;docid=183188&amp;pageid=27160&amp;typegroupid=3" target="_blank" rel="noopener noreferrer">Bộ luật Dân sự 2015 — đặt cọc và hợp đồng thuê tài sản</a></li>
+          <li><a href="https://xaydungchinhsach.chinhphu.vn/huong-dan-xu-ly-vi-pham-thoa-thuan-dat-coc-119261021164513367.htm" target="_blank" rel="noopener noreferrer">Hướng dẫn xử lý vi phạm thỏa thuận đặt cọc</a></li>
+          <li><a href="https://vanban.chinhphu.vn/?classid=1&amp;docid=209627&amp;pageid=27160" target="_blank" rel="noopener noreferrer">Luật Nhà ở 2023 và các văn bản sửa đổi, bổ sung</a></li>
+          <li><a href="https://vbpl.moj.gov.vn/hanam/Pages/vbpq-print.aspx?ItemID=161263&amp;dvid=249" target="_blank" rel="noopener noreferrer">Luật Bảo vệ quyền lợi người tiêu dùng 2023</a></li>
+          <li><a href="https://bocongan.gov.vn/chinh-sach-phap-luat/co-so-du-lieu-van-ban/luat-bao-ve-du-lieu-ca-nhan-1753688803" target="_blank" rel="noopener noreferrer">Luật Bảo vệ dữ liệu cá nhân 2025</a></li>
+          <li><a href="https://xaydungchinhsach.chinhphu.vn/quy-dinh-gia-ban-le-dien-sinh-hoat-119251209090437888.htm" target="_blank" rel="noopener noreferrer">Quy định về giá điện sinh hoạt cho người thuê nhà</a></li>
+        </ul></details>
+      </section>
+      <div class="policy-end"><a href="#policyTitle">Về đầu trang <span aria-hidden="true">↑</span></a><a class="btn btn-outline-brand" href="{% url 'public_rooms' %}">Xem phòng</a></div>
+    </div>
+  </div>
+</article>

@@ -31,6 +31,14 @@ SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', 'django-insecure-da=$54_gmq(af$
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.environ.get('DJANGO_DEBUG', '1').lower() in ('1', 'true', 'yes')
 
+# Sandbox always uses a separate local database, never the live receipt ledger.
+SEPAY_MODE = os.environ.get('SEPAY_MODE', 'disabled').strip().lower()
+SEPAY_WEBHOOK_SECRET = os.environ.get('SEPAY_WEBHOOK_SECRET', '').strip()
+if SEPAY_MODE not in ('disabled', 'sandbox', 'live'):
+    raise ImproperlyConfigured('SEPAY_MODE phải là disabled, sandbox hoặc live.')
+if SEPAY_MODE == 'sandbox' and (not DEBUG or os.environ.get('DATABASE_URL')):
+    raise ImproperlyConfigured('SePay sandbox chỉ dùng với SQLite cục bộ và DJANGO_DEBUG=1.')
+
 ALLOWED_HOSTS = [host.strip() for host in os.environ.get('DJANGO_ALLOWED_HOSTS', '').split(',') if host.strip()]
 
 
@@ -92,6 +100,8 @@ DATABASES = {
         'NAME': BASE_DIR / 'db.sqlite3',
     }
 }
+if SEPAY_MODE == 'sandbox':
+    DATABASES['default']['NAME'] = BASE_DIR / '.backups' / 'sepay-sandbox.sqlite3'
 
 # Môi trường phát triển mặc định dùng SQLite; triển khai có thể dùng PostgreSQL.
 database_url = os.environ.get('DATABASE_URL', '')
@@ -166,6 +176,8 @@ EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '')
 EMAIL_USE_TLS = os.environ.get('EMAIL_USE_TLS', '1').lower() in ('1', 'true', 'yes')
 EMAIL_USE_SSL = os.environ.get('EMAIL_USE_SSL', '0').lower() in ('1', 'true', 'yes')
 EMAIL_TIMEOUT = int(os.environ.get('EMAIL_TIMEOUT', '10'))
+if SEPAY_MODE == 'sandbox':
+    EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
 if EMAIL_USE_TLS and EMAIL_USE_SSL:
     raise ImproperlyConfigured('Chỉ bật một trong EMAIL_USE_TLS hoặc EMAIL_USE_SSL.')
 DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', EMAIL_HOST_USER or 'Nhà trọ Minh Tâm <no-reply@minhtam.local>')

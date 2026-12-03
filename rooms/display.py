@@ -9,6 +9,8 @@ ROOM_STATUS_UI = {
 
 
 def room_status_ui(room):
+    if room.is_reserved:
+        return ('Phòng đã được đặt', 'amber')
     return ROOM_STATUS_UI.get(room.status, (room.get_status_display(), 'amber'))
 
 

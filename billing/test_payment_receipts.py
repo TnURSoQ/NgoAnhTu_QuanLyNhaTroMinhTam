@@ -44,7 +44,7 @@ class TenantPaymentReceiptTests(BillingBase):
         self.assertContains(response, 'Thu tiền đợt một')
         self.assertContains(response, self.contract.display_code)
         self.assertEqual(response.context['remaining'], self.invoice.total_amount-300000)
-        self.assertContains(response, 'công nợ hiện tại')
+        self.assertContains(response, 'Còn phải thanh toán')
         self.assertContains(response, self.url('my_payment_print'))
         self.assertContains(response, self.url('my_invoice_print', self.invoice.pk))
 
@@ -63,7 +63,7 @@ class TenantPaymentReceiptTests(BillingBase):
         self.assertContains(response, 'PHIẾU XÁC NHẬN THANH TOÁN')
         self.assertContains(response, '300.000 đ')
         self.assertEqual(response.context['amount'], 300000)
-        self.assertContains(response, 'riêng lần thanh toán này')
+        self.assertContains(response, 'riêng khoản thanh toán này')
         self.assertNotContains(response, '<form')
         self.assertNotContains(response, 'Xóa khoản thu')
 
@@ -118,7 +118,7 @@ class TenantPaymentReceiptTests(BillingBase):
             note='Người thuê đồng ý đối trừ', created_by=self.owner)
         self.assertEqual(entry.payment.recorded_by, self.owner)
         detail = self.client.get(self.url('my_payment_detail', entry.payment_id))
-        self.assertContains(detail, 'không phát sinh thêm tiền mặt hoặc chuyển khoản')
+        self.assertContains(detail, 'được trừ từ tiền cọc')
         self.assertEqual(detail.context['amount'], 200000)
         statement = self.client.get(self.url('my_invoice_print', self.invoice.pk))
         self.assertEqual(statement.context['cash_paid'], 300000)
@@ -126,13 +126,13 @@ class TenantPaymentReceiptTests(BillingBase):
         self.assertEqual(statement.context['paid'], 500000)
         receipt = self.client.get(self.url('my_payment_print', entry.payment_id))
         self.assertContains(receipt, 'PHIẾU ĐỐI TRỪ CỌC')
-        self.assertContains(receipt, 'không phải khoản tiền mặt/chuyển khoản mới thu vào')
+        self.assertContains(receipt, 'được trừ từ tiền cọc')
 
     def test_old_payment_without_recording_time_is_not_assigned_a_fictitious_time(self):
         Payment.objects.filter(pk=self.payment.pk).update(recorded_at=None, recorded_by=None)
         for name in ('my_payment_detail', 'my_payment_print'):
             response = self.client.get(self.url(name))
-            self.assertContains(response, 'Giao dịch cũ chưa lưu giờ ghi nhận')
+            self.assertContains(response, 'Chưa cập nhật')
             self.assertIsNone(response.context['payment'].recorded_at)
 
     def test_foreign_tenant_cannot_view_or_print_any_transaction_or_invoice(self):

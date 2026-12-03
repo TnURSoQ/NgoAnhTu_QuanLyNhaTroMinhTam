@@ -1,0 +1,6 @@
+<header class="modal-header reservation-detail-header">
+  <div><p class="reservation-eyebrow">Mã đặt {{ booking.code }}</p><h2 class="modal-title" id="ownerReservationTitle">{{ booking.guest_name }}</h2></div>
+  <div class="d-flex align-items-center gap-2"><span class="pill pill-{{ booking.state_tone }}">{{ booking.get_status_display }}</span><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng chi tiết đặt phòng"></button></div>
+</header>
+<div class="modal-body">{% include 'rooms/reservations/_detail_body.html' %}</div>
+<footer class="modal-footer reservation-detail-actions">{% include 'rooms/reservations/_detail_actions.html' %}</footer>

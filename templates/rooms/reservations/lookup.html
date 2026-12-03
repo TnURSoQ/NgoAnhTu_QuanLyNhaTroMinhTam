@@ -1,0 +1,1 @@
+{% extends 'base_public.html' %}{% block content %}<section class="soft-card p-3 p-md-4 mx-auto" style="max-width:560px"><h1 class="h3">Tra cứu đặt phòng</h1><p class="text-muted">Nhập mã đặt phòng và số điện thoại đã đăng ký.</p><form method="post">{% csrf_token %}{{ form.as_p }}<button class="btn btn-primary">Tra cứu</button></form></section>{% endblock %}

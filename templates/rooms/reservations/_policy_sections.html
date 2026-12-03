@@ -1,0 +1,8 @@
+<div class="reservation-policy-sections">
+{% for heading,items in policy_sections %}
+  <section class="mb-3">
+    <h3 class="h6 mb-2">{{ heading }}</h3>
+    <ul class="mb-0 ps-3">{% for item in items %}<li class="mb-1">{{ item }}</li>{% endfor %}</ul>
+  </section>
+{% endfor %}
+</div>

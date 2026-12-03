@@ -1,0 +1,6 @@
+{% extends 'print/base.html' %}{% load static %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/reservation-print.css' %}">{% endblock %}
+{% block content %}
+{% include 'rooms/reservations/_entry_content.html' %}
+<div class="signatures"><div><strong>Người lập phiếu</strong><small>(Ký, ghi rõ họ tên)</small></div><div><strong>Khách đặt phòng</strong><small>(Ký, ghi rõ họ tên)</small></div></div>
+{% endblock %}

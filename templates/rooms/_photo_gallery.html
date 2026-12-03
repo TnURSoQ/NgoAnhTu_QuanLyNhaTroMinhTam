@@ -45,7 +45,7 @@
     </div>
   </div>
   {% else %}
-  <div class="room-photo-placeholder"><i class="bi bi-images" aria-hidden="true"></i><p class="mb-2">Phòng này chưa có ảnh.</p><a href="{% url 'room_update' room.pk %}#roomPhotos">Thêm ảnh khi sửa thông tin phòng</a></div>
+  <div class="room-photo-placeholder"><i class="bi bi-images" aria-hidden="true"></i><p class="mb-2">{% if public_gallery %}Chủ trọ đang cập nhật ảnh phòng.{% else %}Phòng này chưa có ảnh.{% endif %}</p>{% if not public_gallery %}<a href="{% url 'room_update' room.pk %}#roomPhotos">Thêm ảnh khi sửa thông tin phòng</a>{% endif %}</div>
   {% endif %}
 </section>
 {% endwith %}

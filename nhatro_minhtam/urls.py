@@ -8,8 +8,10 @@ from accounts import views as accounts_views
 from accounts.forms import ChangePasswordForm
 from accounts.identity_views import identity_image
 from billing import views as billing_views
+from billing import sepay_views
 
 urlpatterns = [
+    path('thanh-toan/sepay/<str:mode>/', sepay_views.webhook, name='sepay_webhook'),
     path('admin/', admin.site.urls),
     path('', accounts_views.home, name='home'),
     path('dang-nhap/', accounts_views.RememberLoginView.as_view(), name='login'),
@@ -32,6 +34,7 @@ urlpatterns = [
     path('', include('support.urls')),
     path('', include('rooms.cooccupant_urls')),
     path('', include('rooms.public_urls')),
+    path('', include('rooms.reservation_urls')),
     path('', include('reports.urls')),
 ]
 

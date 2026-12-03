@@ -1,0 +1,11 @@
+<section class="ov-card ov-bookings-card" aria-labelledby="overviewBookingsTitle">
+  <div class="ov-card-head"><div><h2 id="overviewBookingsTitle">Đặt phòng</h2><p>{{ reservation_counts.held }} đang giữ phòng · {{ reservation_counts.arrived }} đã đến · {{ reservation_counts.pending }} chờ cọc</p></div><a class="ov-text-link" href="{% url 'reservation_list' %}">Xem tất cả <i class="bi bi-arrow-right" aria-hidden="true"></i></a></div>
+  {% for booking in overview_reservations %}
+    <a class="ov-appointment ov-booking" href="{% url 'reservation_detail' booking.pk %}" aria-label="Mã đặt {{ booking.code }}. Xem thông tin đặt phòng của {{ booking.guest_name }}">
+      <span class="ov-appointment-date ov-booking-room"><strong>{{ booking.room.room_number }}</strong><small>Phòng</small></span>
+      <span class="ov-appointment-info"><strong>{{ booking.guest_name }}</strong><small>{% if booking.status == 'held' %}Nhận phòng trước {{ booking.hold_until|date:'H:i · d/m' }}{% elif booking.status == 'pending' %}Chuyển khoản cọc trước {{ booking.payment_deadline|date:'H:i · d/m' }}{% else %}Chờ ký hợp đồng{% endif %}</small></span>
+      <span class="ov-appointment-state is-{{ booking.status }}">{% if booking.status == 'held' %}Đang giữ phòng{% elif booking.status == 'arrived' %}Đã đến{% else %}Chờ cọc{% endif %}</span><i class="bi bi-chevron-right" aria-hidden="true"></i>
+    </a>
+  {% empty %}<div class="ov-empty ov-appointment-empty"><i class="bi bi-bookmark-check" aria-hidden="true"></i><strong>Chưa có lượt đặt phòng đang xử lý.</strong><p>Các lượt đặt mới sẽ hiển thị tại đây.</p></div>{% endfor %}
+  {% if reservation_count > 4 %}<p class="ov-note mt-3 mb-0">Hiển thị 4 lượt đặt, ưu tiên hạn nhận phòng gần nhất.</p>{% endif %}
+</section>

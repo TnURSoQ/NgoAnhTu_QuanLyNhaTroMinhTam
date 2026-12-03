@@ -1,0 +1,18 @@
+{% if latest_notice %}
+<div class="payment-notice small mt-3" role="status">
+  {% if latest_notice.payment.is_voided %}<strong>Giao dịch đã hủy.</strong> <a href="{% url 'my_payment_detail' latest_notice.payment_id %}">Xem lịch sử</a>
+  {% elif latest_notice.status == 'cho_xac_nhan' %}<strong>Đang chờ chủ trọ xác nhận chuyển khoản.</strong> Vui lòng không chuyển lại.
+  {% elif latest_notice.status == 'da_xac_nhan' %}<strong>Đã xác nhận · {{ latest_notice.payment.amount|floatformat:'0g' }} đ.</strong> <a href="{% url 'my_payment_detail' latest_notice.payment_id %}">Xem phiếu thu</a>
+  {% else %}<strong>Bị từ chối:</strong> {{ latest_notice.reject_reason }}{% endif %}
+</div>
+{% endif %}
+{% if can_report_transfer or notice_form.is_bound %}
+<details class="payment-report mt-3" {% if notice_form.is_bound %}open{% endif %}><summary>Đã chuyển khoản nhưng chưa được ghi nhận?</summary>
+  <p class="small text-muted mt-2 mb-2">Gửi thông tin để chủ trọ đối chiếu khoản tiền đã nhận.</p>
+  <form method="post" action="{% url 'report_transfer' transfer_invoice.pk %}" novalidate>{% csrf_token %}
+    {% for error in notice_form.non_field_errors %}<p class="text-danger small">{{ error }}</p>{% endfor %}
+    {% for field in notice_form %}<div class="mb-3"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}</div>{% endfor %}
+    <button type="submit" class="btn btn-outline-brand btn-sm">Gửi thông tin chuyển khoản</button>
+  </form>
+</details>
+{% endif %}

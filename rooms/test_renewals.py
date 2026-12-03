@@ -1,4 +1,4 @@
-from datetime import date, timedelta
+from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -273,7 +273,7 @@ class RenewalTests(TestCase):
         self.client.force_login(self.user)
         self.assertContains(self.client.get(reverse('my_contracts')), reverse('my_contract_detail', args=[self.contract.pk]))
         response = self.client.get(reverse('my_contract_detail', args=[self.contract.pk]))
-        for text in ('Đề nghị gia hạn', 'Thông báo dự kiến trả phòng', 'Cọc thực tế đang giữ', 'Tài liệu hợp đồng'):
+        for text in ('Đề nghị gia hạn', 'Thông báo dự kiến trả phòng', 'Tiền cọc đang giữ', 'Tài liệu hợp đồng'):
             self.assertContains(response, text)
         self.assertContains(response, reverse('my_contract_print', args=[self.contract.pk]))
 
@@ -383,3 +383,11 @@ class RenewalTests(TestCase):
         new = next(item for item in notification_feed_for(self.a) if item['notification_kind'] == 'contract_due')
         self.assertTrue(new['is_unread'])
         self.assertGreater(new['notification_time'], old['notification_time'])
+
+    def test_expiry_reminder_starts_at_local_midnight_instead_of_a_future_utc_midnight(self):
+        from .contract_notifications import due_queryset
+        Contract.objects.filter(pk=self.contract.pk).update(end_date=self.today-timedelta(days=1))
+        midnight=timezone.make_aware(datetime.combine(self.today,time.min))
+        with patch('django.utils.timezone.now',return_value=midnight+timedelta(hours=1)):
+            reminder=due_queryset(self.user).get(pk=self.contract.pk)
+        self.assertEqual(reminder.notification_time,midnight)

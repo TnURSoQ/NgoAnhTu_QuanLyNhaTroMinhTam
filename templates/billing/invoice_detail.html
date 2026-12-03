@@ -1,5 +1,6 @@
 {% extends 'base.html' %}{% load static %}
 {% block title %}Hóa đơn tháng {{ invoice.month }}/{{ invoice.year }}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/payment.css' %}?v=20261130-2">{% endblock %}
 {% block content %}
 <a href="{% url 'my_invoices' %}" class="btn btn-link px-0">&larr; Danh sách hóa đơn</a>
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -9,9 +10,8 @@
 <p class="text-muted">Hạn thanh toán: {{ invoice.due_date|date:"d/m/Y" }}</p>
 <a class="btn btn-outline-brand mb-3" href="{% url 'my_invoice_print' invoice.pk %}" target="_blank" rel="noopener"><i class="bi bi-printer"></i> In hóa đơn / Lưu PDF</a>
 {% if invoice.note %}<div class="soft-card p-3 mb-3"><strong>Ghi chú</strong><p class="mb-0">{{ invoice.note|linebreaksbr }}</p></div>{% endif %}
-{% include 'billing/_invoice_breakdown.html' %}
-{% include 'billing/_transfer_card.html' %}
+<div class="invoice-detail-layout"><div>{% include 'billing/_invoice_breakdown.html' %}
 <h5>Các lần thanh toán</h5>
-{% include 'billing/_payment_rows.html' %}
+{% include 'billing/_payment_rows.html' %}</div><aside>{% include 'billing/_transfer_card.html' %}</aside></div>
 {% endblock %}
-{% block scripts %}<script src="{% static 'js/transfer.js' %}"></script>{% endblock %}
+{% block scripts %}<script src="{% static 'js/transfer.js' %}?v=20261203-4" defer></script>{% endblock %}

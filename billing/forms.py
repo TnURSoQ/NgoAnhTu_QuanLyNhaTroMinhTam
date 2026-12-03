@@ -160,7 +160,7 @@ class UtilityRateForm(BootstrapFormMixin, forms.Form):
 
 class ServiceForm(BootstrapFormMixin, forms.Form):
     name = forms.CharField(label='Tên dịch vụ', max_length=100)
-    unit_price = MoneyField(label='Đơn giá', min_value=1,
+    unit_price = MoneyField(label='Đơn giá (đ/phòng/tháng)', min_value=1,
                             max_digits=8, decimal_places=0)
 
 
@@ -179,10 +179,18 @@ class PaymentNoticeForm(BootstrapFormMixin, forms.Form):
 
 
 class PaymentNoticeConfirmForm(PaymentForm):
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, payment_method=Payment.Method.CHUYEN_KHOAN, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields['method'].initial = Payment.Method.CHUYEN_KHOAN
+        self.fields['method'].initial = payment_method
         self.fields['method'].disabled = True
+
+
+class CashPaymentRequestForm(BootstrapFormMixin, forms.Form):
+    amount = MoneyField(label='Số tiền muốn thanh toán', min_value=1, max_value=MAX_FEE,
+                        max_digits=8, decimal_places=0)
+    note = forms.CharField(label='Ghi chú cho chủ trọ', required=False, max_length=500,
+                           widget=forms.Textarea(attrs={'rows': 2,
+                               'placeholder': 'Ví dụ: Em sẽ gửi tiền trực tiếp vào tối nay.'}))
 
 
 class PaymentNoticeRejectForm(BootstrapFormMixin, forms.Form):

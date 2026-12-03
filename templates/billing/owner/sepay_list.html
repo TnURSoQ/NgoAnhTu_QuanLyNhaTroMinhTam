@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% block title %}Đối soát chuyển khoản · Nhà trọ Minh Tâm{% endblock %}
+{% block content %}
+<a href="{% url 'invoice_list' %}" class="btn btn-link px-0">&larr; Hóa đơn</a>
+<div class="page-head"><div><h1>Đối soát chuyển khoản</h1><p class="text-muted mb-0">Giao dịch SePay · {{ review_count }} khoản cần kiểm tra.</p></div></div>
+<p class="small text-muted">Khoản khớp mã hóa đơn được tự động ghi nhận. Khoản chuyển dư, sai nội dung hoặc có thông báo cũ được giữ lại để đối soát; chưa tính là khoản thu.</p>
+<nav class="filter-tabs flex-wrap mb-4" aria-label="Lọc giao dịch"><a class="filter-tab {% if not status %}active{% endif %}" href="?status=">Tất cả</a>{% for key,label in status_choices %}<a class="filter-tab {% if status == key %}active{% endif %}" href="?status={{ key }}">{{ label }}</a>{% endfor %}</nav>
+<section class="soft-card p-3 p-md-4">
+{% for event in page_obj %}<article class="border-bottom py-3"><div class="d-flex justify-content-between flex-wrap gap-2"><strong>{{ event.amount|floatformat:'0g' }} đ</strong><span class="pill {% if event.status == 'paid' %}pill-mint{% else %}pill-cream{% endif %}">{{ event.get_status_display }}</span></div><p class="small text-muted mt-2 mb-1">{{ event.transaction_date|date:'H:i d/m/Y' }} · SePay #{{ event.transaction_id }}{% if event.invoice %} · Phòng {{ event.invoice.contract.room.room_number }} · T{{ event.invoice.month }}/{{ event.invoice.year }}{% endif %}</p><p class="mb-2 text-break">{{ event.content|default:'Không có nội dung' }}</p><p class="small text-muted">{{ event.reason }}</p><a class="btn btn-sm btn-outline-brand" href="{% url 'sepay_transaction_detail' event.pk %}">Xem / Đối soát</a></article>{% empty %}<p class="text-muted mb-0">Chưa có giao dịch trong mục này.</p>{% endfor %}
+</section>
+{% if page_obj.has_other_pages %}<nav class="d-flex gap-3 align-items-center mt-3" aria-label="Phân trang">{% if page_obj.has_previous %}<a href="?status={{ status }}&amp;page={{ page_obj.previous_page_number }}">Trước</a>{% endif %}<span>Trang {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>{% if page_obj.has_next %}<a href="?status={{ status }}&amp;page={{ page_obj.next_page_number }}">Sau</a>{% endif %}</nav>{% endif %}
+{% endblock %}

@@ -9,11 +9,13 @@
   </div>
 </div>
 
-<form method="post" novalidate class="form-card">
+<form method="post" novalidate class="form-card contract-create-form">
   {% csrf_token %}
+  {% if reservation %}<input type="hidden" name="reservation" value="{{ reservation.pk }}"><div class="alert alert-info">Khách đặt phòng: <strong>{{ reservation.guest_name }}</strong> · {{ reservation.phone }}. Khoản cọc {{ reservation.deposit_amount|floatformat:'0g' }}đ sẽ chuyển vào cọc hợp đồng; ô tiền cọc đã thu chỉ nhập khoản thu thêm.</div>{% endif %}
   {% if appointment %}<input type="hidden" name="appointment" value="{{ appointment.pk }}">
   <div class="alert alert-info">Lập hợp đồng cho khách đã đặt lịch <strong>{{ appointment.code }}</strong>: {{ appointment.visitor_name }} · {{ appointment.visitor_phone }}. Nếu khách chưa có hồ sơ, bấm <strong>Thêm người thuê mới</strong> (tên và số điện thoại được điền sẵn).</div>{% endif %}
   {% for e in form.non_field_errors %}<div class="alert alert-danger">{{ e }}</div>{% endfor %}
+  <div class="contract-form-panels">
 
   <section class="soft-card p-4 mb-3">
     <div class="step-title"><span class="step-no">1</span> Chọn phòng</div>
@@ -38,7 +40,8 @@
     <p class="text-muted small mt-2 mb-3">Đánh dấu <strong>những người ở trong phòng</strong>, rồi chọn <strong>một người đại diện</strong> (người ký hợp đồng, được cấp tài khoản đăng nhập).</p>
     {% for e in form.tenants.errors %}<div class="text-danger small mb-2">{{ e }}</div>{% endfor %}
     {% for e in form.representative.errors %}<div class="text-danger small mb-2">{{ e }}</div>{% endfor %}
-    {% for t in eligible %}
+    {% if eligible %}<label class="visually-hidden" for="contractTenantSearch">Tìm người thuê</label><input id="contractTenantSearch" type="search" class="form-control mb-3" placeholder="Tìm tên hoặc số điện thoại" autocomplete="off">{% endif %}
+    <div class="contract-tenant-options" aria-label="Chọn người thuê">{% for t in eligible %}
     <div class="tenant-pick">
       <label class="tenant-pick-main">
         <input class="form-check-input pick-box" type="checkbox" name="tenants" value="{{ t.pk }}" {% if t.pk in selected_ids %}checked{% endif %}>
@@ -52,7 +55,7 @@
     </div>
     {% empty %}
     <div class="alert alert-info mb-0">Chưa có người thuê nào chưa có phòng. Hãy bấm <strong>Thêm người thuê mới</strong>.</div>
-    {% endfor %}
+    {% endfor %}</div><p class="small text-muted mt-2 mb-0" id="contractTenantEmpty" hidden>Không có người thuê phù hợp.</p>
   </section>
 
   <section class="soft-card p-4 mb-3">
@@ -79,14 +82,18 @@
   <section class="soft-card p-4 mb-3"><h2 class="h5">Giá thuê và bàn giao ban đầu</h2><div class="row g-3">
     <div class="col-12"><label class="form-label" for="{{ form.monthly_rent.id_for_label }}">{{ form.monthly_rent.label }}</label>{{ form.monthly_rent }}{{ form.monthly_rent.errors }}<small class="text-muted">{{ form.monthly_rent.help_text }}</small></div>
     <div class="col-12 col-md-6"><label class="form-label" for="{{ form.initial_electric.id_for_label }}">{{ form.initial_electric.label }}</label>{{ form.initial_electric }}{{ form.initial_electric.errors }}<p class="form-text">{{ form.initial_electric.help_text }}</p></div>
-    {% if form.initial_water %}<div class="col-12 col-md-6"><label class="form-label" for="{{ form.initial_water.id_for_label }}">{{ form.initial_water.label }}</label>{{ form.initial_water }}{{ form.initial_water.errors }}</div>{% else %}<div class="col-12 col-md-6 d-flex align-items-center"><p class="small text-muted mb-0">Nước tính theo người/tháng. Chủ trọ chốt số người tính tiền nước trên từng hóa đơn; thu đủ tháng, kể cả vào hoặc rời phòng giữa tháng.</p></div>{% endif %}
+    {% if form.initial_water %}<div class="col-12 col-md-6"><label class="form-label" for="{{ form.initial_water.id_for_label }}">{{ form.initial_water.label }}</label>{{ form.initial_water }}{{ form.initial_water.errors }}{% if utility_rate %}<p class="form-text">Đơn giá nước: {{ utility_rate.water_price|floatformat:'0g' }} {{ utility_rate.water_unit_label }}.</p>{% endif %}</div>
+    {% else %}<div class="col-12 col-md-6"><p class="form-label">Tiền nước</p>{% if utility_rate %}<strong class="d-block">{{ utility_rate.water_price|floatformat:'0g' }} {{ utility_rate.water_unit_label }}</strong><p class="small text-muted mt-1 mb-0">Đơn giá × số người tính nước trong kỳ. Thu đủ tháng; chủ trọ chốt số người trên hóa đơn.</p>{% else %}<p class="small text-muted mb-0">Chưa cấu hình đơn giá nước. Cập nhật tại <a href="{% url 'billing_settings' %}">Cấu hình</a>.</p>{% endif %}</div>{% endif %}
     <div class="col-12"><label class="d-flex gap-2 align-items-center">{{ form.prorate_first_month }} {{ form.prorate_first_month.label }}</label><small class="text-muted">{{ form.prorate_first_month.help_text }}</small></div>
-    <div class="col-12"><label class="form-label">{{ form.services.label }}</label>{{ form.services }}{{ form.services.errors }}<small class="text-muted">{{ form.services.help_text }}</small></div>
+    <div class="col-12"><fieldset class="contract-services"><legend class="form-label">{{ form.services.label }}</legend>
+      {% if form.services.field.queryset %}{{ form.services }}{{ form.services.errors }}<small class="text-muted d-block mt-2" id="{{ form.services.auto_id }}_helptext">{{ form.services.help_text }}</small>
+      {% else %}<p class="small text-muted mb-0">Chưa có dịch vụ định kỳ. Có thể thêm tại <a href="{% url 'billing_settings' %}">Cấu hình</a>.</p>{% endif %}
+    </fieldset></div>
     <div class="col-12 col-md-6"><label class="form-label" for="{{ form.deposit_paid.id_for_label }}">{{ form.deposit_paid.label }}</label>{{ form.deposit_paid }}{{ form.deposit_paid.errors }}<small class="text-muted">{{ form.deposit_paid.help_text }}</small></div>
     <div class="col-12 col-md-6"><label class="form-label" for="{{ form.deposit_method.id_for_label }}">{{ form.deposit_method.label }}</label>{{ form.deposit_method }}{{ form.deposit_method.errors }}</div>
   </div></section>
 
-  <div class="d-flex gap-2">
+  </div><div class="d-flex gap-2 mt-3">
     <button type="submit" class="btn btn-primary px-4" {% if not has_free_rooms %}disabled{% endif %}>Lập hợp đồng</button>
     <a class="btn btn-outline-brand" href="{% url 'contract_list' %}">Hủy</a>
   </div>
@@ -100,5 +107,15 @@
     rep.addEventListener('change', function () { if (rep.checked) box.checked = true; });
     box.addEventListener('change', function () { if (!box.checked) rep.checked = false; });
   });
+  const tenantSearch = document.getElementById('contractTenantSearch');
+  if (tenantSearch) {
+    const normalize = text => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/\s+/g, ' ').trim();
+    tenantSearch.addEventListener('input', () => {
+      const query = normalize(tenantSearch.value);
+      const rows = [...document.querySelectorAll('.tenant-pick')];
+      rows.forEach(row => { row.hidden = !normalize(row.textContent).includes(query); });
+      document.getElementById('contractTenantEmpty').hidden = rows.some(row => !row.hidden);
+    });
+  }
 </script>
 {% endblock %}

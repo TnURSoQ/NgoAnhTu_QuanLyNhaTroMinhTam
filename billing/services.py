@@ -335,6 +335,8 @@ def delete_invoice(invoice):
     invoice = Invoice.objects.select_for_update().get(pk=invoice.pk)
     if invoice.payments.exists():
         raise ValidationError(['Không thể xóa hóa đơn đã có khoản thanh toán.'])
+    if invoice.payment_notices.exists() or invoice.sepay_transactions.exists():
+        raise ValidationError('Không thể xóa hóa đơn đã có yêu cầu hoặc lịch sử đối soát thanh toán.')
     reading_id = invoice.utility_reading_id
     invoice.delete()
     if reading_id:
@@ -388,6 +390,9 @@ def configure_bank_account(*, bank_name, account_number, account_holder):
 
 @transaction.atomic
 def report_payment(invoice, tenant, *, amount=None, note=''):
+    from .sepay import enabled
+    if enabled():
+        raise ValidationError('Chuyển khoản được đối chiếu tự động. Nếu chưa cập nhật, vui lòng liên hệ chủ trọ.')
     invoice = Invoice.objects.select_for_update().get(pk=invoice.pk)
     if not invoice.contract.contract_tenants.filter(tenant=tenant).exists():
         raise ValidationError(['Bạn chỉ được báo chuyển khoản cho hóa đơn của mình.'])
@@ -406,6 +411,30 @@ def report_payment(invoice, tenant, *, amount=None, note=''):
     return notice
 
 
+@transaction.atomic
+def request_cash_payment(invoice, tenant, *, amount, note=''):
+    invoice = Invoice.objects.select_for_update().get(pk=invoice.pk)
+    if not invoice.contract.contract_tenants.filter(tenant=tenant).exists():
+        raise ValidationError('Bạn chỉ được gửi yêu cầu cho hóa đơn của mình.')
+    remaining = invoice.total_amount - invoice.total_paid()
+    if remaining <= 0:
+        raise ValidationError('Hóa đơn đã thanh toán đủ.')
+    amount = _money(amount, 'Số tiền thanh toán', positive=True)
+    if amount > remaining:
+        raise ValidationError('Số tiền yêu cầu vượt quá số còn nợ của hóa đơn.')
+    if invoice.payment_notices.filter(status=PaymentNotice.Status.CHO_XAC_NHAN).exists():
+        raise ValidationError('Hóa đơn đang có yêu cầu chờ chủ trọ xử lý. Vui lòng không gửi lại.')
+    notice = PaymentNotice(invoice=invoice, tenant=tenant, method=Payment.Method.TIEN_MAT,
+                           amount=amount, note=note.strip())
+    notice.full_clean()
+    try:
+        with transaction.atomic():
+            notice.save()
+    except IntegrityError:
+        raise ValidationError('Hóa đơn đang có yêu cầu chờ chủ trọ xử lý. Vui lòng không gửi lại.')
+    return notice
+
+
 def _pending_notice_for_owner(notice, owner):
     if not is_owner(owner):
         raise ValidationError(['Chỉ chủ trọ mới được xử lý báo chuyển khoản.'])
@@ -418,10 +447,29 @@ def _pending_notice_for_owner(notice, owner):
 
 
 @transaction.atomic
+def cancel_cash_request(invoice, tenant, *, actor):
+    if not actor.is_authenticated or tenant.user_id != actor.pk:
+        raise ValidationError('Bạn chỉ được hủy yêu cầu của mình.')
+    invoice = Invoice.objects.select_for_update().get(pk=invoice.pk)
+    if not invoice.contract.contract_tenants.filter(tenant=tenant).exists():
+        raise ValidationError('Bạn chỉ được hủy yêu cầu của hóa đơn của mình.')
+    notice = PaymentNotice.objects.select_for_update().filter(
+        invoice=invoice, tenant=tenant, method=Payment.Method.TIEN_MAT,
+        status=PaymentNotice.Status.CHO_XAC_NHAN).first()
+    if not notice:
+        raise ValidationError('Yêu cầu đã được xử lý hoặc không còn chờ xác nhận.')
+    notice.status = PaymentNotice.Status.DA_HUY
+    notice.reject_reason = 'Người thuê đã hủy yêu cầu thanh toán tiền mặt.'
+    notice.processed_by, notice.processed_at = actor, timezone.now()
+    notice.save(update_fields=['status', 'reject_reason', 'processed_by', 'processed_at'])
+    return notice
+
+
+@transaction.atomic
 def confirm_payment_notice(notice, *, processed_by, amount, paid_date=None, note=''):
     notice = _pending_notice_for_owner(notice, processed_by)
     payment = record_payment(notice.invoice, amount=amount, paid_date=paid_date,
-                             method=Payment.Method.CHUYEN_KHOAN, note=note, recorded_by=processed_by)
+                             method=notice.method, note=note, recorded_by=processed_by)
     notice.payment = payment
     notice.status = PaymentNotice.Status.DA_XAC_NHAN
     notice.processed_by = processed_by

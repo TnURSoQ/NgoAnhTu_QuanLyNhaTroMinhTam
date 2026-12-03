@@ -1,10 +1,17 @@
 venv/
+.venv/
 __pycache__/
 *.pyc
 .env
 db.sqlite3
+*.sqlite3
+*.sqlite3-*
 *.log
 .backups/
 media/
 private-media/
 static/vendor/identity-ocr/
+
+# Tài liệu xuất ra và công cụ sửa báo cáo cá nhân
+docs/*.docx
+scripts/revise-proposal.py

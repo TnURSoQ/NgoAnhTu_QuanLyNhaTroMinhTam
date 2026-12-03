@@ -1,0 +1,5 @@
+{% extends 'base_public.html' %}{% load static %}
+{% block title %}Chính sách · {{ SITE_NAME }}{% endblock %}
+{% block meta_description %}Chính sách đặt lịch xem phòng, đặt cọc, thanh toán, thuê ở và bảo vệ thông tin tại nhà trọ Minh Tâm.{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/policies.css' %}?v=20261203-1">{% endblock %}
+{% block content %}{% include 'public/_policy_content.html' %}{% endblock %}

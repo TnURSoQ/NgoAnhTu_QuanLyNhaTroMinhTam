@@ -1,0 +1,6 @@
+{% extends 'print/base.html' %}{% block document_heading %}{% endblock %}{% block content %}{% for doc in documents %}<article class="selected-document">
+{% if not forloop.first %}<header class="document-header"><strong>{{ SITE_NAME }}</strong><div>{{ SITE_ADDRESS }}</div>{% if SITE_PHONE %}<div>Điện thoại: {{ SITE_PHONE }}</div>{% endif %}</header>{% endif %}
+<h1>{% if kind == 'invoice' %}HÓA ĐƠN TIỀN PHÒNG{% elif kind == 'contract' %}THÔNG TIN HỢP ĐỒNG{% else %}PHIẾU SỬA CHỮA{% endif %}</h1>
+{% if kind == 'invoice' %}{% include 'print/_invoice_content.html' with invoice=doc.invoice tenant=doc.tenant reading=doc.reading invoice_services=doc.invoice_services payments=doc.payments cash_paid=doc.cash_paid deposit_applied=doc.deposit_applied paid=doc.paid remaining=doc.remaining %}
+{% elif kind == 'contract' %}{% include 'print/_contract_content.html' with contract=doc.contract people=doc.people utility_rate=doc.utility_rate %}
+{% else %}{% include 'print/_maintenance_content.html' with maintenance=doc.maintenance %}{% endif %}</article>{% endfor %}{% endblock %}

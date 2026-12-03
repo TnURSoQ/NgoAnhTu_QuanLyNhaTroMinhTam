@@ -74,10 +74,13 @@ def report_excel(context):
         ['Chuyển cọc đến / đi trong kỳ', dp['transfer_in'] - dp['transfer_out'], 'Chuyển nội bộ, không phát sinh thu tiền mới'],
         ['Cọc cuối kỳ', dp['closing'], 'Đầu kỳ + thu + chuyển đến − hoàn − khấu trừ − đối trừ − chuyển đi'],
         ['Cọc thực tế đang giữ', context['deposit_held'], 'Số dư hiện tại, có thể khác cuối kỳ quá khứ'],
+        ['Cọc đặt phòng còn giữ', context.get('booking_deposit_held',0), 'Tách khỏi cọc đã chuyển vào hợp đồng và doanh thu hóa đơn'],
+        ['Cọc đặt phòng mất trong kỳ', context.get('booking_forfeited',0), 'Biến động mất cọc trừ điều chỉnh, không phải tiền ngân hàng mới nhận'],
+        ['Phạt cọc chủ trọ đã chi trả trong kỳ', context.get('booking_compensation_paid',0), 'Khoản chi riêng, không giảm tiền cọc phải hoàn'],
         ['Cọc chưa thu đủ', context['deposit_shortfall'], 'Chỉ hợp đồng đang thuê'],
         ['Cọc còn giữ sau bàn giao', context['deposit_ended'], 'Chưa phải số được hoàn ngay; cần quyết toán nợ, nháp và khấu trừ'],
         ['Tổng tiền nhận theo sổ thu và cọc', context['cash_in'], 'Thực thu hóa đơn + thu cọc; không phải doanh thu tiền thuê'],
-        ['Tiền hoàn cọc thực tế', context['cash_out'], 'Chỉ phản ánh hoàn cọc; hệ thống chưa có sổ chi phí vận hành'],
+        ['Hoàn cọc và phạt cọc đã chi', context['cash_out'], 'Khoản chi theo sổ cọc, chưa phải tổng chi phí vận hành'],
         ['Phòng đang thuê / tổng số phòng', f"{context['room_stats']['dang_thue']}/{context['room_stats']['total']}", 'Tình trạng hiện tại'],
         ['Số người đang ở', context['people_count'], 'Người đại diện và người ở cùng đã duyệt trong hợp đồng hiệu lực'],
         ['Phòng trống hiện tại', context['room_stats']['trong'], 'Tình trạng hiện tại'],
@@ -88,9 +91,9 @@ def report_excel(context):
         ['Yêu cầu sửa chữa đang chờ / xử lý', context['repair_stats']['current_pending'], 'Tồn đọng hiện tại, mọi kỳ'],
     ], (2,))
     sheet('Thu theo tháng', ['Tháng', 'Tiền mặt (đ)', 'Chuyển khoản (đ)', 'Tiền mới nhận (đ)', 'Đối trừ cọc (đ)', 'Giá trị thanh toán (đ)'],
-        [[f"{m['month']}/{period.year}", m['cash'], m['bank'], m['cash_received'], m['deposit'], m['total']] for m in context['months']], range(2, 7))
+        [[m['label'], m['cash'], m['bank'], m['cash_received'], m['deposit'], m['total']] for m in context['months']], range(2, 7))
     sheet('Sổ thu và cọc', ['Ngày', 'Nhóm', 'Nội dung / mã', 'Hợp đồng', 'Phòng', 'Số tiền (đ)', 'Thu tiền mới (đ)', 'Hoàn cọc (đ)', 'Nội bộ (đ)', 'Hình thức', 'Ghi chú'],
-        [[r['date'], r['group'], r['code'], r['contract'].display_code, r['room'], r['amount'], r['cash_in'], r['cash_out'], r['internal'], r['method'], r['note']] for r in context['cashbook']], range(6, 10))
+        [[r['date'], r['group'], r['code'], r['contract'].display_code if r['contract'] else '', r['room'], r['amount'], r['cash_in'], r['cash_out'], r['internal'], r['method'], r['note']] for r in context['cashbook']], range(6, 10))
     sheet('Hóa đơn trong kỳ', ['Hóa đơn', 'Kỳ', 'Phòng', 'Hợp đồng', 'Người đại diện', 'Tiền phòng (đ)', 'Điện (đ)', 'Nước (đ)', 'Khoản khác (đ)', 'Tổng tiền (đ)', 'Đã thanh toán đến nay (đ)', 'Còn nợ đến nay (đ)', 'Hạn thanh toán'],
         [[f"HĐ#{r['invoice'].pk}", f"{r['invoice'].month}/{r['invoice'].year}", r['invoice'].contract.room.room_number,
           r['invoice'].contract.display_code, r['tenant'].full_name if r['tenant'] else '', r['invoice'].room_fee,

@@ -1,8 +1,9 @@
 {% extends 'base.html' %}{% load static %}
 {% block title %}Báo cáo & thống kê · Nhà trọ Minh Tâm{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'css/reports.css' %}?v=20261127-2">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/reports.css' %}?v=20261202-1">{% endblock %}
 {% block content %}{% include 'reports/_dashboard_layout.html' %}{% endblock %}
 {% block scripts %}
 {{ charts|json_script:'reportChartData' }}
-<script src="{% static 'js/report-charts.js' %}?v=20261127-2" defer></script>
+<script src="{% static 'js/report-charts.js' %}?v=20261202-1" defer></script>
+<script src="{% static 'js/report-filters.js' %}" defer></script>
 {% endblock %}

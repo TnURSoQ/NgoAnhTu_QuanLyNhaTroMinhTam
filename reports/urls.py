@@ -2,9 +2,13 @@ from django.urls import path
 
 from . import views
 from . import print_views
+from . import bulk
 
 urlpatterns = [
+    path('quan-ly-hang-loat/<str:kind>/',bulk.selected_action,name='selected_action'),
+    path('in/lich-hen/',bulk.appointments_print,name='appointments_print'),
     path('tong-quan/', views.overview, name='owner_dashboard'),
+    path('in/tong-quan/', views.overview_print, name='overview_print'),
     path('bao-cao/', views.dashboard, name='report_dashboard'),
     path('bao-cao/excel/', views.dashboard_excel, name='report_excel'),
     path('bao-cao/so-thu.csv', views.cashbook_csv, name='cashbook_csv'),

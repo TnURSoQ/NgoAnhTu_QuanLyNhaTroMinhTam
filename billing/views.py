@@ -11,7 +11,7 @@ from rooms.models import Contract, PropertyInfo
 from support.models import Announcement, MaintenanceRequest
 from support.services import announcements_for
 from . import services
-from .forms import PaymentNoticeForm
+from .forms import CashPaymentRequestForm, PaymentNoticeForm
 from .models import BankAccount, Invoice, Payment, PaymentNotice
 from .receipts import invoice_statement, payment_records, payment_receipt
 
@@ -26,26 +26,34 @@ def _invoices_of(tenant):
     )
 
 
-def _transfer_context(invoice, remaining, notice_form=None):
-    notice = invoice.payment_notices.select_related('payment').first() if invoice else None
+def _transfer_context(invoice, remaining, notice_form=None, cash_form=None):
+    from .sepay import checkout_context
+    notice = invoice.payment_notices.filter(method=Payment.Method.CHUYEN_KHOAN).select_related('payment').first() if invoice else None
+    cash_notice = invoice.payment_notices.filter(method=Payment.Method.TIEN_MAT).select_related('payment').first() if invoice else None
+    pending = bool(invoice and invoice.payment_notices.filter(status=PaymentNotice.Status.CHO_XAC_NHAN).exists())
     return {
         'bank_account': BankAccount.objects.first(), 'transfer_invoice': invoice,
         'transfer_content': services.transfer_content(invoice) if invoice else '',
         'latest_notice': notice,
         'notice_form': notice_form if notice_form is not None else PaymentNoticeForm(),
-        'can_report_transfer': bool(invoice and remaining > 0 and (
-            not notice or notice.status != PaymentNotice.Status.CHO_XAC_NHAN)),
+        'can_report_transfer': bool(invoice and remaining > 0 and not pending),
+        'can_request_cash': bool(invoice and remaining > 0 and not pending),
+        'cash_notice': cash_notice,
+        'cash_form': cash_form if cash_form is not None else CashPaymentRequestForm(initial={'amount': max(remaining, 0)}, auto_id='cash_%s'),
+        'selected_payment_method': 'transfer' if notice_form is not None and notice_form.is_bound else 'cash',
+        **checkout_context(invoice, remaining),
     }
 
 
-def _detail_context(invoice, notice_form=None):
+def _detail_context(invoice, notice_form=None, cash_form=None):
     context = invoice_statement(invoice)
     return {
-        **context, **_transfer_context(invoice, context['remaining'], notice_form),
+        **context, **_transfer_context(invoice, context['remaining'], notice_form, cash_form),
     }
 
 
 @tenant_required
+@never_cache
 def my_room(request):
     contract = (Contract.objects.filter(contract_tenants__tenant=request.tenant,
                                          status=Contract.Status.HIEU_LUC)
@@ -92,6 +100,35 @@ def my_invoices(request):
 def my_invoice_detail(request, pk):
     invoice = get_object_or_404(_invoices_of(request.tenant), pk=pk)
     return render(request, 'billing/invoice_detail.html', _detail_context(invoice))
+
+
+@tenant_required
+@require_POST
+def request_cash(request, pk):
+    invoice = get_object_or_404(_invoices_of(request.tenant), pk=pk)
+    form = CashPaymentRequestForm(request.POST, auto_id='cash_%s')
+    if form.is_valid():
+        try:
+            services.request_cash_payment(invoice, request.tenant, **form.cleaned_data)
+        except ValidationError as exc:
+            form.add_error(None, exc)
+        else:
+            messages.success(request, 'Đã gửi yêu cầu thanh toán tiền mặt. Chủ trọ sẽ xác nhận sau khi nhận tiền.')
+            return redirect('my_invoice_detail', pk=pk)
+    return render(request, 'billing/invoice_detail.html', _detail_context(invoice, cash_form=form))
+
+
+@tenant_required
+@require_POST
+def cancel_cash(request, pk):
+    invoice = get_object_or_404(_invoices_of(request.tenant), pk=pk)
+    try:
+        services.cancel_cash_request(invoice, request.tenant, actor=request.user)
+    except ValidationError as exc:
+        messages.error(request, ' '.join(exc.messages))
+    else:
+        messages.success(request, 'Đã hủy yêu cầu tiền mặt. Bạn có thể chọn lại phương thức thanh toán.')
+    return redirect('my_invoice_detail', pk=pk)
 
 
 @tenant_required

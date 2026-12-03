@@ -1,0 +1,5 @@
+.reservation-document-table { table-layout: fixed; }
+.reservation-document-table th { width: 34%; }
+.reservation-document-note { font-size: 10pt; color: #555; }
+.reservation-policy-sections h3 { font-size: 10.5pt; margin: 12px 0 5px; break-after: avoid; }
+.reservation-policy-sections ul { padding-left: 20px; margin: 5px 0 12px; }

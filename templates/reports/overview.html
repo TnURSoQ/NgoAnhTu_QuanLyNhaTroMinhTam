@@ -1,97 +1,57 @@
-{% extends 'base.html' %}
+{% extends 'base.html' %}{% load static %}
 {% block title %}Tổng quan · Nhà trọ Minh Tâm{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/overview.css' %}?v=20261202-2">{% endblock %}
 {% block content %}
-<div class="page-head">
-  <div>
-    <h1>Tổng quan</h1>
-    <p class="text-muted mb-0">Cập nhật tình hình nhà trọ · Tháng {{ today.month }}/{{ today.year }}</p>
-  </div>
-  <div class="d-flex gap-2 flex-wrap">
-    <a class="btn btn-outline-brand" href="{% url 'room_create' %}"><i class="bi bi-plus-lg"></i> Thêm phòng</a>
-    <a class="btn btn-primary" href="{% url 'contract_create' %}"><i class="bi bi-file-earmark-plus"></i> Lập hợp đồng</a>
-  </div>
-</div>
+<div class="overview-page">
+  <header class="ov-header">
+    <div><p class="ov-eyebrow">NHÀ TRỌ MINH TÂM</p><h1>Tổng quan</h1><p class="ov-subtitle">Tình hình nhà trọ và công việc hôm nay.</p></div>
+    <div class="ov-header-actions"><span class="ov-date"><i class="bi bi-calendar3" aria-hidden="true"></i> {{ today|date:'d/m/Y' }}</span><a class="btn btn-outline-brand" href="{% url 'overview_print' %}" target="_blank" rel="noopener"><i class="bi bi-printer" aria-hidden="true"></i> In tổng quan</a></div>
+  </header>
 
-<section class="overview-summary mb-4" aria-label="Số liệu tổng quan nhà trọ">
-<div class="overview-metrics">
-    <a class="kpi tone-lavender" href="{% url 'maintenance_list' %}">
-      <span class="kpi-icon"><i class="bi bi-tools"></i></span>
-      <span class="kpi-text"><strong class="kpi-value">{{ maintenance_count }}</strong><span class="kpi-label">Yêu cầu sửa chữa</span></span>
-      <i class="bi bi-chevron-right kpi-go"></i>
-    </a>
-    <a class="kpi tone-sky" href="{% url 'room_list' %}">
-      <span class="kpi-icon"><i class="bi bi-house-door"></i></span>
-      <span class="kpi-text"><strong class="kpi-value">{{ rooms_total }}</strong><span class="kpi-label">Tổng số phòng</span></span>
-      <i class="bi bi-chevron-right kpi-go"></i>
-    </a>
-    <a class="kpi tone-mint" href="{% url 'room_list' %}?status=trong">
-      <span class="kpi-icon"><i class="bi bi-door-open"></i></span>
-      <span class="kpi-text"><strong class="kpi-value">{{ rooms_empty }}</strong><span class="kpi-label">Còn trống</span></span>
-      <i class="bi bi-chevron-right kpi-go"></i>
-    </a>
-    <a class="kpi tone-rose" href="{% url 'report_dashboard' %}">
-      <span class="kpi-icon"><i class="bi bi-exclamation-triangle"></i></span>
-      <span class="kpi-text"><strong class="kpi-value">{{ overdue_count }}</strong><span class="kpi-label">Hóa đơn quá hạn</span></span>
-      <i class="bi bi-chevron-right kpi-go"></i>
-    </a>
-    <a class="kpi tone-amber overview-money" href="{% url 'invoice_list' %}?month={{ today.month }}&amp;year={{ today.year }}">
-      <span class="kpi-icon"><i class="bi bi-cash-coin"></i></span>
-      <span class="kpi-text"><span class="kpi-label">Chưa thu trong tháng</span><strong class="kpi-value kpi-money"><span class="kpi-amount">{{ month_unpaid|floatformat:"0g" }}</span> <small>đ</small></strong><span class="kpi-period">Tháng {{ today.month }}/{{ today.year }}</span></span>
-      <i class="bi bi-chevron-right kpi-go" aria-hidden="true"></i>
-    </a>
-</div>
-</section>
+  <section class="ov-kpis" aria-label="Tình hình nhà trọ hiện tại">
+    <a class="ov-kpi" href="{% url 'room_list' %}"><div class="ov-kpi-top"><span>Tổng số phòng</span><i class="bi bi-building ov-icon-sky" aria-hidden="true"></i></div><strong>{{ rooms_total }}</strong><small>{{ rooms_occupied }} phòng đang thuê</small></a>
+    <a class="ov-kpi" href="{% url 'room_list' %}?status=trong"><div class="ov-kpi-top"><span>Phòng còn trống</span><i class="bi bi-door-open ov-icon-mint" aria-hidden="true"></i></div><strong>{{ rooms_empty }}</strong><small>Sẵn sàng đón người thuê</small></a>
+    <a class="ov-kpi" href="{% url 'maintenance_list' %}"><div class="ov-kpi-top"><span>Sửa chữa đang mở</span><i class="bi bi-tools ov-icon-amber" aria-hidden="true"></i></div><strong>{{ maintenance_count }}</strong><small>Yêu cầu mới và đang xử lý</small></a>
+    <a class="ov-kpi {% if overdue_count %}ov-kpi-alert{% endif %}" href="#overviewTasks"><div class="ov-kpi-top"><span>Hóa đơn quá hạn</span><i class="bi bi-receipt ov-icon-rose" aria-hidden="true"></i></div><strong>{{ overdue_count }}</strong><small>{% if overdue_count %}Cần liên hệ thu tiền{% else %}Không có hóa đơn quá hạn{% endif %}</small></a>
+  </section>
 
-<div class="row g-4">
-  <div class="col-12 col-xl-7 order-2 order-xl-1">
-    <section class="soft-card p-4 h-100">
-      <div class="section-head">
-        <h2>Danh sách phòng <small class="text-muted fw-normal">(một số phòng tiêu biểu)</small></h2>
-        <a class="link-more" href="{% url 'room_list' %}">Xem tất cả <i class="bi bi-arrow-right"></i></a>
-      </div>
-      {% if preview %}
-      <div class="row g-3">
-        {% for item in preview %}
-        <div class="col-12 col-md-6 col-xxl-4">
-          <div class="room-card tone-{{ item.tone }}">
-            <div class="d-flex justify-content-between align-items-start">
-              <h3 class="room-no">P.{{ item.room.room_number }}</h3>
-              <span class="pill pill-{{ item.tone }}">{{ item.label }}</span>
-            </div>
-            {% if item.tenant %}
-              <div class="room-line"><i class="bi bi-person"></i> {{ item.tenant.full_name }}</div>
-              <div class="room-line"><i class="bi bi-telephone"></i> {{ item.tenant.phone }}</div>
-              <div class="room-line"><i class="bi bi-calendar3"></i> {{ item.contract.start_date|date:"d/m/Y" }} - {{ item.contract.end_date|date:"d/m/Y" }}</div>
-            {% else %}
-              <div class="room-line muted"><i class="bi bi-person"></i> Chưa có người thuê</div>
-              <div class="room-line muted"><i class="bi bi-telephone"></i> -</div>
-              <div class="room-line muted"><i class="bi bi-calendar3"></i> -</div>
-            {% endif %}
-            <a class="stretched-link" href="{% url 'room_detail' item.room.pk %}" aria-label="Xem phòng {{ item.room.room_number }}"></a>
-          </div>
-        </div>
-        {% endfor %}
-      </div>
-      {% else %}
-      <p class="text-muted mb-0">Chưa có phòng nào. Bấm "Thêm phòng" để bắt đầu.</p>
-      {% endif %}
+  <div class="ov-main-grid">
+    <section class="ov-card ov-collections-card" aria-labelledby="overviewRevenueTitle">
+      <div class="ov-card-head ov-revenue-head"><div><h2 id="overviewRevenueTitle">Doanh thu</h2><p>Tháng {{ period.month }}/{{ period.year }} · Theo ngày thanh toán</p></div><div class="ov-revenue-total"><strong>{{ month_collected|floatformat:'0g' }} <small>đ</small></strong><a class="ov-text-link" href="{% url 'report_dashboard' %}?{{ period.query }}">Xem báo cáo <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a></div></div>
+      {% include 'reports/_overview_chart.html' %}
+      <div class="ov-collection-footer"><a href="{% url 'invoice_list' %}?month={{ period.month }}&amp;year={{ period.year }}"><span>Còn phải thu trong tháng</span><strong>{{ month_unpaid|floatformat:'0g' }} đ <i class="bi bi-arrow-right" aria-hidden="true"></i></strong></a><p class="ov-note mb-0">Không bao gồm tiền cọc.</p></div>
+    </section>
+
+    <section class="ov-card ov-rooms-card">
+      <div class="ov-card-head"><div><h2>Tình trạng phòng</h2><p>Hiện tại · Toàn bộ nhà trọ</p></div><a class="ov-text-link" href="{% url 'room_list' %}" aria-label="Xem danh sách phòng"><i class="bi bi-arrow-up-right" aria-hidden="true"></i></a></div>
+      <div class="ov-occupancy"><strong>{{ occupancy_pct|floatformat:'-1' }}<small>%</small></strong><span>lấp đầy<br><b>{{ rooms_occupied }}/{{ rooms_total }} phòng đang thuê</b></span></div>
+      <div class="ov-room-stack" aria-hidden="true">{% for row in room_status_rows %}<span class="ov-{{ row.color }}" style="width:{{ row.pct|floatformat:'1u' }}%"></span>{% endfor %}</div>
+      <ul class="ov-room-legend">{% for row in room_status_rows %}<li><span><i class="ov-{{ row.color }}" aria-hidden="true"></i>{{ row.label }}</span><strong>{{ row.count }} <small>phòng</small></strong></li>{% endfor %}</ul>
+      <details class="ov-floor-details"><summary>Phòng trống theo tầng <i class="bi bi-chevron-down" aria-hidden="true"></i></summary>
+        <div class="ov-floor-heading"><span>Toàn bộ các tầng</span><span>Trống / Tổng</span></div>
+        {% if floor_rows %}<ul class="ov-floor-list">{% for floor in floor_rows %}{% include 'reports/_overview_floor.html' %}{% endfor %}</ul>{% else %}<p class="ov-note mb-0">Chưa có phòng để thống kê.</p>{% endif %}
+      </details>
     </section>
   </div>
 
-  <div class="col-12 col-xl-5 order-1 order-xl-2">
-    <section class="soft-card p-4 h-100">
-      <div class="section-head"><h2>Công việc cần xử lý</h2></div>
-      {% for t in tasks %}
-      <a class="task" href="{{ t.url }}">
-        <span class="task-icon tone-{{ t.tone }}"><i class="bi {{ t.icon }}"></i></span>
-        <span class="task-text"><strong>{{ t.title }}</strong><small>{{ t.subtitle }}{% if t.amount %} · {{ t.amount|floatformat:"0g" }} đ{% endif %}</small></span>
-        <span class="task-badge text-{{ t.badge_tone }}">{{ t.badge }}</span>
-        <i class="bi bi-chevron-right text-muted"></i>
-      </a>
-      {% empty %}
-      <p class="text-muted mb-0">Không có việc cần xử lý</p>
-      {% endfor %}
+  <div class="ov-secondary-grid">
+    {% include 'reports/_overview_reservations.html' %}
+    <section class="ov-card ov-appointments-card">
+      <div class="ov-card-head"><div><h2>Lịch hẹn 7 ngày tới</h2><p>{{ today|date:'d/m' }} – {{ upcoming_until|date:'d/m/Y' }} · {{ upcoming_count }} lịch hẹn</p></div><a class="ov-text-link" href="{% url 'appointment_list' %}">Xem tất cả <i class="bi bi-arrow-right" aria-hidden="true"></i></a></div>
+      {% for appointment in upcoming_appointments %}<a class="ov-appointment" href="{% url 'appointment_detail' appointment.pk %}"><span class="ov-appointment-date"><strong>{{ appointment.appointment_date|date:'d' }}</strong><small>Th{{ appointment.appointment_date.month }}</small></span><span class="ov-appointment-info"><strong>{{ appointment.visitor_name }}</strong><small>P.{{ appointment.room.room_number }} · {% if appointment.start_time %}{{ appointment.start_time|time:'H:i' }}{% else %}{{ appointment.get_slot_display }}{% endif %}</small></span><span class="ov-appointment-state {% if appointment.status == 'da_xac_nhan' %}is-confirmed{% endif %}">{{ appointment.get_status_display }}</span><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+      {% empty %}<div class="ov-empty ov-appointment-empty"><i class="bi bi-calendar2-check" aria-hidden="true"></i><strong>Chưa có lịch hẹn sắp tới</strong><p>Lịch xem phòng đã xác nhận và đang chờ sẽ hiển thị tại đây.</p></div>{% endfor %}
+      {% if upcoming_count > 4 %}<p class="ov-note mt-3 mb-0">Đang hiển thị 4 lịch gần nhất. <a href="{% url 'appointment_list' %}">Xem các lịch còn lại</a></p>{% endif %}
     </section>
   </div>
+
+    <section class="ov-card ov-tasks-card" id="overviewTasks">
+      <div class="ov-card-head"><div><h2>Công việc cần xử lý</h2><p>Ưu tiên việc khẩn cấp và khoản thu đến hạn.</p></div><span class="ov-count">{{ task_count }} việc</span></div>
+      {% if tasks %}
+        <ul class="ov-task-list">{% for t in tasks|slice:':5' %}{% include 'reports/_overview_task.html' %}{% endfor %}</ul>
+        {% if tasks|length > 5 %}<details class="ov-more-tasks"><summary>Xem thêm {{ tasks|length|add:'-5' }} công việc <i class="bi bi-chevron-down" aria-hidden="true"></i></summary><ul class="ov-task-list">{% for t in tasks|slice:'5:' %}{% include 'reports/_overview_task.html' %}{% endfor %}</ul></details>{% endif %}
+        {% if task_overflow_count %}<p class="ov-note ov-task-overflow">Còn {{ task_overflow_count }} việc khác trong các mục quản lý tương ứng.</p>{% endif %}
+      {% else %}<div class="ov-empty"><i class="bi bi-check2-circle" aria-hidden="true"></i><strong>Không có việc cần xử lý</strong><p>Các yêu cầu cần bạn xử lý sẽ xuất hiện tại đây.</p></div>{% endif %}
+    </section>
 </div>
 {% endblock %}
+{% block scripts %}<script src="{% static 'js/overview.js' %}?v=20261202-2" defer></script>{% endblock %}

@@ -1,0 +1,5 @@
+{% load static %}
+<form method="post" id="bulkRecords" action="{% url 'selected_action' kind %}" class="soft-card p-3 my-3 d-flex align-items-center gap-3 flex-wrap">{% csrf_token %}
+<label class="d-flex align-items-center gap-2 mb-0"><input type="checkbox" class="form-check-input m-0" data-bulk-all> Chọn tất cả đang hiển thị</label><span class="text-muted small" data-bulk-count>Chưa chọn bản ghi</span>
+<button class="btn btn-outline-brand btn-sm" name="action" value="print" formtarget="_blank">In đã chọn</button><button class="btn btn-outline-brand btn-sm text-danger" name="action" value="delete">Xóa đã chọn</button>
+</form><script src="{% static 'js/bulk-selection.js' %}" defer></script>

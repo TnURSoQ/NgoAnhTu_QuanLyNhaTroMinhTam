@@ -9,7 +9,9 @@ class SimplifyIdentityMigrationTests(TransactionTestCase):
     def test_existing_addresses_types_and_cooccupant_proposals_are_preserved(self):
         executor = MigrationExecutor(connection)
         latest = executor.loader.graph.leaf_nodes()
-        old = [node for node in latest if node[0] not in ('accounts', 'rooms')] + [
+        # Roll billing back too: newer billing migrations depend on newer rooms fields.
+        old = [node for node in latest if node[0] not in ('accounts', 'rooms', 'billing')] + [
+            ('billing', '0015_water_per_person'),
             ('accounts', '0004_tenant_birth_registration_place_tenant_document_type_and_more'),
             ('rooms', '0015_cooccupantrequest_birth_registration_place_and_more')]
         try:

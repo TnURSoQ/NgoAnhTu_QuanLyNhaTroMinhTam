@@ -1,0 +1,11 @@
+.ov-print-kpis td { font-size: 18pt; font-weight: bold; }
+.ov-print-collections { break-inside: avoid; }
+.ov-chart-scroll { max-width: 100%; }
+.ov-collection-chart { width: 100%; display: block; }
+.ov-collection-chart text { fill: #666; font: 14px Arial, sans-serif; }
+.ov-chart-grid line { stroke: #ddd; stroke-dasharray: 4 4; }
+.ov-chart-area { fill: #edf1eb; }
+.ov-chart-line { stroke: #48694b; stroke-width: 2.5; fill: none; }
+.ov-chart-day circle { fill: #48694b; }
+.ov-chart-guide, .ov-chart-caption { display: none; }
+.ov-chart-empty { padding: 16px; border: 1px dashed #ddd; text-align: center; font-size: 10pt; }

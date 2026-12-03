@@ -198,24 +198,27 @@ class OverviewTests(TestCase):
         self.login_owner()
         self.assertContains(self.client.get(reverse('owner_dashboard')), 'Không có việc cần xử lý')
 
-    def test_room_cards_show_tenant_or_empty(self):
+    def test_current_room_status_and_floor_availability(self):
         build('101', '001', 'Nguyen A', self.far)
         Room.objects.create(room_number='102', price=1)
         Room.objects.create(room_number='103', price=1, status='bao_tri')
         self.login_owner()
         r = self.client.get(reverse('owner_dashboard'))
-        self.assertContains(r, 'Nguyen A')
-        self.assertContains(r, '09001')
+        self.assertContains(r, 'Tình trạng phòng')
+        self.assertContains(r, 'Phòng trống theo tầng')
         self.assertContains(r, 'Đang thuê')
-        self.assertContains(r, 'Chưa có người thuê')
         self.assertContains(r, 'Còn trống')
-        self.assertContains(r, 'Đang sửa')
+        self.assertContains(r, 'Đang sửa chữa')
+        self.assertEqual(r.context['floor_rows'], [{'floor': 1, 'total': 3, 'empty': 1,
+                         'occupied': 1, 'repair': 1, 'empty_pct': 33.3}])
 
-    def test_room_cards_limit_to_six(self):
+    def test_overview_counts_all_rooms_instead_of_a_six_room_sample(self):
         for i in range(10):
             Room.objects.create(room_number=f'{100 + i}', price=1)
         self.login_owner()
-        self.assertEqual(len(self.client.get(reverse('owner_dashboard')).context['preview']), 6)
+        context = self.client.get(reverse('owner_dashboard')).context
+        self.assertEqual(context['rooms_total'], 10)
+        self.assertEqual(context['floor_rows'][0]['total'], 10)
 
     def test_overview_has_no_admin_links_for_owner(self):
         build('101', '001', 'Nguyen A', self.today + timedelta(days=10),

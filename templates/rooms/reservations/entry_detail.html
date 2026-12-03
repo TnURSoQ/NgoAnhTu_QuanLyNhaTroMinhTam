@@ -1,0 +1,10 @@
+{% extends 'base.html' %}{% load static %}
+{% block title %}Giao dịch cọc {{ entry_code }} · {{ SITE_NAME }}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/reservation-owner.css' %}?v=20261202-2">{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Chi tiết giao dịch cọc</h1><p class="text-muted mb-0">{{ entry_code }} · Mã đặt {{ booking.code }}</p></div><div class="d-flex flex-wrap gap-2"><a class="btn btn-outline-brand" href="{% url 'reservation_detail' booking.pk %}">Thông tin đặt phòng</a><a class="btn btn-primary" href="{% url 'reservation_entry_print' booking.pk entry.pk %}" target="_blank" rel="noopener"><i class="bi bi-printer" aria-hidden="true"></i> In</a></div></div>
+<section class="soft-card reservation-transaction-page p-3 p-md-4">
+  <div class="reservation-transaction-heading"><div><span>{{ entry.get_kind_display }}</span><strong>{{ entry.amount|floatformat:'0g' }} <small>đ</small></strong></div><span>{{ entry.occurred_at|date:'H:i:s · d/m/Y' }}</span></div>
+  {% include 'rooms/reservations/_entry_content.html' %}
+</section>
+{% endblock %}

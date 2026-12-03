@@ -10,7 +10,7 @@ from django.utils import timezone
 
 from billing.models import Invoice, InvoiceDraft, Payment, WaterBillingMethod
 from rooms.display import representative_of, room_status_ui
-from rooms.models import Contract, DepositEntry, Room
+from rooms.models import Contract, DepositEntry, Floor, Room
 from support.models import MaintenanceRequest
 from .charts import report_charts
 
@@ -20,23 +20,34 @@ class ReportPeriod:
     year: int
     month: int = 0
     floor: int | None = None
+    custom_start: date | None = None
+    custom_end: date | None = None
+    range_key: str = ''
 
     @property
     def first(self):
+        if self.custom_start:
+            return self.custom_start
         return date(self.year, self.month or 1, 1)
 
     @property
     def last(self):
+        if self.custom_end:
+            return self.custom_end
         month = self.month or 12
         return date(self.year, month, calendar.monthrange(self.year, month)[1])
 
     @property
     def label(self):
+        if self.custom_start:
+            return f'{self.first:%d/%m/%Y} – {self.last:%d/%m/%Y}'
         return f'tháng {self.month}/{self.year}' if self.month else f'năm {self.year}'
 
     @property
     def query(self):
         params = {'year': self.year, 'month': self.month}
+        if self.custom_start:
+            params.update(range=self.range_key or 'custom',date_from=self.first.isoformat(),date_to=self.last.isoformat())
         if self.floor is not None:
             params['floor'] = self.floor
         return urlencode(params)
@@ -45,23 +56,43 @@ class ReportPeriod:
     def scope_label(self):
         return 'Tất cả các tầng' if self.floor is None else f'Tầng {self.floor}'
 
+    @property
+    def daily(self):
+        return bool(self.month) or bool(self.custom_start and (self.last-self.first).days < 92)
+
 
 def report_period(params, *, strict=False):
     today = timezone.localdate()
     error = ''
+    start = end = None
+    range_key = params.get('range','')
     try:
         year = int(params.get('year', today.year))
         month = int(params.get('month') or 0)
         floor = int(params['floor']) if params.get('floor') not in (None, '') else None
         if not 2000 <= year <= 2100 or not 0 <= month <= 12 or floor is not None and not 0 <= floor <= 32767:
             raise ValueError
+        if range_key in ('7','30','60','90','365'):
+            end=today
+            start=today-timedelta(days=int(range_key)-1)
+            year,month=start.year,0
+        elif range_key=='custom':
+            start=date.fromisoformat(params.get('date_from',''))
+            end=date.fromisoformat(params.get('date_to',''))
+            if start>end or (end-start).days>3660 or start.year<2000 or end.year>2100:
+                raise ValueError
+            year,month=start.year,0
+        elif range_key not in ('','period'):
+            raise ValueError
     except (ValueError, TypeError):
         if strict:
             raise ValueError('Kỳ báo cáo không hợp lệ. Kiểm tra lại năm, tháng và tầng đã chọn.')
         year, month = today.year, 0
         floor = None
+        start=end=None
+        range_key=''
         error = 'Kỳ báo cáo không hợp lệ. Đang hiển thị cả năm hiện tại; vui lòng chọn lại.'
-    return ReportPeriod(year, month, floor), error
+    return ReportPeriod(year, month, floor, start, end, range_key), error
 
 
 def cashbook_rows(period):
@@ -97,6 +128,20 @@ def cashbook_rows(period):
             'cash_out': entry.amount if entry.kind == DepositEntry.Kind.REFUND else 0,
             'internal': internal, 'method': entry.get_method_display(), 'note': entry.note, 'sort': (1, entry.pk),
             'linked_offset_ledger': entry.kind == DepositEntry.Kind.PAY_INVOICE})
+    from rooms.models import ReservationEntry
+    booking_entries=ReservationEntry.objects.filter(occurred_at__date__range=(period.first,period.last)).select_related(
+        'reservation__room','reservation__contract')
+    if period.floor is not None:
+        booking_entries=booking_entries.filter(reservation__room__floor=period.floor)
+    for entry in booking_entries:
+        rows.append({'date':timezone.localtime(entry.occurred_at).date(),'group':'Phạt cọc chi trả' if entry.kind=='compensate' else 'Cọc đặt phòng (tách riêng)',
+            'code':f'{entry.reservation.code} · {entry.get_kind_display()}', 'contract':entry.reservation.contract,
+            'room':entry.reservation.room.room_number,'amount':entry.amount,
+            'cash_in':entry.amount if entry.kind=='receive' else 0,
+            'cash_out':entry.amount if entry.kind in ('refund','compensate') else 0,
+            'internal':entry.amount if entry.kind=='restore' else -entry.amount if entry.kind in ('apply','forfeit') else 0,
+            'method':'Chuyển khoản' if entry.kind in ('receive','refund','compensate') else 'Nội bộ',
+            'note':entry.note,'sort':(2,entry.pk)})
     return sorted(rows, key=lambda row: (row['date'], row['sort']))
 
 
@@ -107,12 +152,17 @@ def build_report(period):
         payment_qs = payment_qs.filter(invoice__contract__room__floor=period.floor)
     payments = list(payment_qs)
     months = []
-    for month in ([period.month] if period.month else range(1, 13)):
-        group = [p for p in payments if p.paid_date.month == month]
+    cursor=period.first.replace(day=1)
+    period_months=[]
+    while cursor<=period.last:
+        period_months.append((cursor.year,cursor.month))
+        cursor=(cursor.replace(day=28)+timedelta(days=4)).replace(day=1)
+    for group_year,month in period_months:
+        group = [p for p in payments if p.paid_date.month == month and p.paid_date.year == group_year]
         cash = sum(p.amount for p in group if p.method == Payment.Method.TIEN_MAT)
         bank = sum(p.amount for p in group if p.method == Payment.Method.CHUYEN_KHOAN)
         offset = sum(p.amount for p in group if p.method == Payment.Method.TU_COC)
-        months.append({'month': month, 'cash': cash, 'bank': bank, 'deposit': offset,
+        months.append({'month': month, 'year':group_year,'label':f'{month:02d}/{group_year}', 'cash': cash, 'bank': bank, 'deposit': offset,
                        'cash_received': cash + bank, 'total': cash + bank + offset})
     peak = max((m['cash_received'] for m in months), default=0)
     for month in months:
@@ -145,7 +195,8 @@ def build_report(period):
                  Invoice.Status.THU_MOT_PHAN if paid else Invoice.Status.CHUA_THANH_TOAN)
         row.update(payment_status=state, payment_label=state.label,
                    payment_tone='mint' if not remaining else 'rose' if days else 'amber')
-        if invoice.year == period.year and (not period.month or invoice.month == period.month):
+        if (period.first <= timezone.localtime(invoice.created_at).date() <= period.last if period.custom_start
+            else invoice.year == period.year and (not period.month or invoice.month == period.month)):
             issued.append(row)
         if remaining:
             debts.append(row)
@@ -159,8 +210,14 @@ def build_report(period):
     if period.floor is not None:
         drafts = drafts.filter(contract__room__floor=period.floor)
     draft_counts = dict(drafts.values_list('contract_id').annotate(n=Count('pk')))
-    period_drafts = drafts.filter(year=period.year)
-    if period.month:
+    if period.custom_start:
+        draft_period_q=Q(pk__in=[])
+        for group_year,group_month in period_months:
+            draft_period_q |= Q(year=group_year,month=group_month)
+        period_drafts=drafts.filter(draft_period_q)
+    else:
+        period_drafts = drafts.filter(year=period.year)
+    if period.month and not period.custom_start:
         period_drafts = period_drafts.filter(month=period.month)
 
     entry_qs = DepositEntry.objects.all()
@@ -199,10 +256,11 @@ def build_report(period):
     if period.floor is not None:
         room_qs = room_qs.filter(floor=period.floor)
     rooms = list(room_qs)
-    room_stats = {'total': len(rooms), 'dang_thue': 0, 'trong': 0, 'bao_tri': 0}
+    room_stats = {'total': len(rooms), 'dang_thue': 0, 'trong': 0, 'bao_tri': 0, 'da_dat':0}
     room_rows, people = [], set()
     for room in rooms:
-        room_stats[room.status] = room_stats.get(room.status, 0) + 1
+        room_key='da_dat' if room.is_reserved else room.status
+        room_stats[room_key] = room_stats.get(room_key, 0) + 1
         contract = active_by_room.get(room.pk)
         members = list(contract.contract_tenants.all()) if contract else []
         people.update(member.tenant_id for member in members)
@@ -240,7 +298,7 @@ def build_report(period):
     years.update(MaintenanceRequest.objects.values_list('created_at__year', flat=True))
     years.update(MaintenanceRequest.objects.filter(resolved_at__isnull=False).values_list('resolved_at__year', flat=True))
     report = {'period': period, 'year': period.year, 'years': sorted(years | {today.year, period.year}, reverse=True),
-        'floors': sorted(set(Room.objects.values_list('floor', flat=True)) | ({period.floor} if period.floor is not None else set())),
+        'floors': sorted(set(Floor.available_numbers()) | ({period.floor} if period.floor is not None else set())),
         'today': today, 'month_choices': range(1, 13), 'months': months, 'year_total': cash_received + deposit_applied,
         'cash_received': cash_received, 'cash_collected': sum(m['cash'] for m in months),
         'bank_collected': sum(m['bank'] for m in months), 'deposit_applied': deposit_applied,
@@ -260,6 +318,14 @@ def build_report(period):
         'cashbook_preview': list(reversed([r for r in cashbook if not r.get('linked_offset_ledger')][-50:])),
         'cash_in': sum(row['cash_in'] for row in cashbook), 'cash_out': sum(row['cash_out'] for row in cashbook)}
     report['charts'] = report_charts(report, payments)
+    from rooms.models import ReservationEntry
+    entries=ReservationEntry.objects.select_related('reservation')
+    if period.floor is not None:
+        entries=entries.filter(reservation__room__floor=period.floor)
+    report['booking_deposit_held']=sum(e.amount if e.kind in ('receive','restore') else -e.amount for e in entries.exclude(kind='compensate'))
+    report['booking_compensation_paid']=sum(e.amount for e in entries.filter(kind='compensate', occurred_at__date__range=(period.first,period.last)))
+    report['booking_forfeited']=sum(e.amount if e.kind=='forfeit' else -e.amount for e in entries.filter(
+        occurred_at__date__range=(period.first,period.last),kind__in=['forfeit','restore']))
     utility_rows = []
     for row in issued:
         invoice = row['invoice']

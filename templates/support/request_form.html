@@ -10,7 +10,7 @@
     <form method="post" enctype="multipart/form-data" novalidate>
       {% csrf_token %}
       {% for error in form.non_field_errors %}<div class="alert alert-danger">{{ error }}</div>{% endfor %}
-      <div class="mb-3"><label class="form-label" for="request-room">Phòng</label><input id="request-room" class="form-control" value="{% if contract %}P.{{ contract.room.room_number }} (tự động){% else %}Chưa có hợp đồng hiệu lực{% endif %}" disabled></div>
+      <div class="mb-3"><label class="form-label" for="request-room">Phòng</label><input id="request-room" class="form-control" value="{% if contract %}P.{{ contract.room.room_number }}{% else %}Chưa có hợp đồng hiệu lực{% endif %}" disabled></div>
       <div class="row g-3">
       {% for field in form %}{% if field.name != 'preferred_date' and field.name != 'preferred_slot' and field.name != 'photos' and field.name != 'camera_photo' and field.name != 'contact_phone' %}
         <div class="{% if field.name == 'title' or field.name == 'description' %}col-12{% else %}col-12 col-md-6{% endif %}">

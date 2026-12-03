@@ -1,32 +1,35 @@
-<section class="soft-card p-3 p-md-4 mb-4">
-  <div class="section-head"><h2>Thông tin chuyển khoản</h2></div>
-  {% if transfer_invoice %}<p class="text-muted small">Phòng {{ transfer_invoice.contract.room.room_number }} · Hóa đơn tháng {{ transfer_invoice.month }}/{{ transfer_invoice.year }}</p>{% endif %}
-  {% if latest_notice %}
-    <div class="alert {% if latest_notice.payment.is_voided %}alert-warning{% elif latest_notice.status == 'cho_xac_nhan' %}alert-warning{% elif latest_notice.status == 'da_xac_nhan' %}alert-success{% else %}alert-danger{% endif %}">
-      {% if latest_notice.payment.is_voided %}<strong>Khoản thu đã hủy ghi nhận</strong><p class="small mb-1">Khoản gốc không còn được tính thanh toán. <a href="{% url 'my_payment_detail' latest_notice.payment_id %}">Xem lý do và lịch sử</a>{% if latest_notice.payment.replacement %} · Giao dịch thay thế: <a href="{% url 'my_payment_detail' latest_notice.payment.replacement.pk %}">{{ latest_notice.payment.replacement.display_code }}</a>{% endif %}</p>
-      {% elif latest_notice.status == 'cho_xac_nhan' %}<strong>Đang chờ chủ trọ xác nhận</strong>
-      {% elif latest_notice.status == 'da_xac_nhan' %}<strong>Đã xác nhận</strong>
-      {% else %}<strong>Bị từ chối:</strong> {{ latest_notice.reject_reason }}{% endif %}
-      <small class="d-block mt-1">Báo lúc {{ latest_notice.created_at|date:"H:i d/m/Y" }}{% if latest_notice.amount %} · Số tiền đã báo: {{ latest_notice.amount|floatformat:"0g" }} đ{% endif %}</small>
-      {% if latest_notice.status == 'da_xac_nhan' and latest_notice.payment and not latest_notice.payment.is_voided %}<small class="d-block mt-1">Đã ghi nhận {{ latest_notice.payment.amount|floatformat:"0g" }} đ · <a href="{% url 'my_payment_detail' latest_notice.payment_id %}">Xem giao dịch {{ latest_notice.payment.display_code }}</a></small>{% endif %}
-    </div>
-  {% endif %}
-  {% if notice_form.is_bound %}{% for error in notice_form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endfor %}{% endif %}
-  {% if bank_account %}
-    <div class="info-row"><span>Ngân hàng</span><strong>{{ bank_account.bank_name }}</strong></div>
-    <div class="info-row flex-wrap"><span>Số tài khoản</span><div class="d-flex align-items-center gap-2 flex-wrap"><strong class="text-break">{{ bank_account.account_number }}</strong><button class="btn btn-sm btn-outline-brand" type="button" data-copy-text="{{ bank_account.account_number }}" aria-label="Sao chép số tài khoản">Sao chép</button></div></div>
-    <div class="info-row"><span>Chủ tài khoản</span><strong class="text-break">{{ bank_account.account_holder }}</strong></div>
-    {% if transfer_invoice %}
-      <div class="mt-3"><label class="form-label fw-bold" for="transferContent">Nội dung chuyển khoản</label><div class="input-group"><input class="form-control" id="transferContent" value="{{ transfer_content }}" readonly><button class="btn btn-outline-brand" type="button" data-copy-text="{{ transfer_content }}">Sao chép</button></div><small class="text-muted d-block mt-2">Ghi đúng nội dung để chủ trọ đối chiếu khoản chuyển.</small></div>
-    {% else %}<p class="text-muted mt-3 mb-0">Chưa có hóa đơn để tạo nội dung chuyển khoản.</p>{% endif %}
-    {% if can_report_transfer %}
-      <hr class="my-4"><h3 class="h6">Báo đã chuyển khoản</h3><p class="small text-muted">Sau khi chuyển tiền, gửi thông tin để chủ trọ kiểm tra và xác nhận.</p>
-      <form method="post" action="{% url 'report_transfer' transfer_invoice.pk %}" novalidate>
-        {% csrf_token %}
-        {% for field in notice_form %}<div class="mb-3"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}</div>{% endfor %}
-        <button class="btn btn-primary w-100"><i class="bi bi-send-check"></i> Tôi đã chuyển khoản</button>
-      </form>
+<section class="soft-card payment-card p-3 p-md-4 mb-4" {% if transfer_invoice and payment_remaining > 0 %}data-payment-status="{% url 'my_payment_status' transfer_invoice.pk %}" data-initial-remaining="{{ payment_remaining|floatformat:'0u' }}"{% endif %}>
+  <div class="section-head"><h2>Thanh toán hóa đơn</h2>{% if transfer_invoice %}<span class="small text-muted">P.{{ transfer_invoice.contract.room.room_number }} · {{ transfer_invoice.month }}/{{ transfer_invoice.year }}</span>{% endif %}</div>
+  {% if transfer_invoice %}
+    {% if payment_remaining <= 0 and notice_form.is_bound %}{% for error in notice_form.non_field_errors %}<p class="text-danger small" role="alert">{{ error }}</p>{% endfor %}{% endif %}
+    {% if payment_remaining <= 0 %}
+      <div class="payment-complete" role="status"><i class="bi bi-check-circle-fill" aria-hidden="true"></i><h3>{{ payment_success_title }}</h3><p class="small mb-0">Đã thanh toán đủ. Xem chi tiết trong lịch sử thanh toán.</p></div>
+    {% else %}
+      <div class="payment-amount"><span>Số tiền còn lại</span><strong>{{ payment_remaining|floatformat:'0g' }} <small>đ</small></strong></div>
+      <fieldset class="payment-methods mt-3"><legend class="visually-hidden">Chọn phương thức thanh toán</legend>
+        <label><input type="radio" name="paymentMethod" value="cash" aria-controls="paymentCash" {% if selected_payment_method != 'transfer' %}checked{% endif %}><span><i class="bi bi-cash-stack" aria-hidden="true"></i> Tiền mặt</span></label>
+        <label><input type="radio" name="paymentMethod" value="transfer" aria-controls="paymentTransfer" {% if selected_payment_method == 'transfer' %}checked{% endif %}><span><i class="bi bi-qr-code" aria-hidden="true"></i> Chuyển khoản</span></label>
+      </fieldset>
+      <div data-payment-panel="cash" id="paymentCash" {% if selected_payment_method == 'transfer' %}hidden{% endif %}>{% include 'billing/_cash_payment_form.html' %}</div>
+      <div data-payment-panel="transfer" id="paymentTransfer" {% if selected_payment_method != 'transfer' %}hidden{% endif %}>
+        {% if payment_ready %}
+          <div class="payment-transfer-layout">
+            <div class="payment-qr-frame"><img data-qr-src="{{ payment_qr_url }}" alt="Mã QR thanh toán hóa đơn tháng {{ transfer_invoice.month }}/{{ transfer_invoice.year }}" width="200" height="200" referrerpolicy="no-referrer" data-payment-qr><p class="payment-qr-error small text-danger" hidden>Chưa tải được mã QR. Vui lòng tải lại trang hoặc dùng thông tin bên cạnh.</p><span class="small fw-semibold">{{ bank_account.bank_name }}</span></div>
+            <dl class="payment-bank">
+              <div><dt>Chủ tài khoản</dt><dd>{{ bank_account.account_holder }}</dd></div>
+              <div><dt>Số tài khoản</dt><dd><span>{{ bank_account.account_number }}</span><button type="button" class="payment-copy" data-copy-text="{{ bank_account.account_number }}" aria-label="Sao chép số tài khoản"><i class="bi bi-copy" aria-hidden="true"></i></button></dd></div>
+              <div><dt>Nội dung chuyển khoản</dt><dd><span>{{ transfer_content }}</span><button type="button" class="payment-copy" data-copy-text="{{ transfer_content }}" aria-label="Sao chép nội dung chuyển khoản"><i class="bi bi-copy" aria-hidden="true"></i></button></dd></div>
+              <div><dt>Số tiền</dt><dd><span>{{ payment_remaining|floatformat:'0g' }} đ</span><button type="button" class="payment-copy" data-copy-text="{{ payment_remaining|floatformat:'0u' }}" aria-label="Sao chép số tiền"><i class="bi bi-copy" aria-hidden="true"></i></button></dd></div>
+            </dl>
+          </div>
+          <p class="small text-muted mb-2">Quét bằng ứng dụng ngân hàng. Kiểm tra người nhận, số tiền và giữ nguyên nội dung chuyển khoản.</p>
+          <div class="payment-transfer-footer"><div class="payment-waiting"><i class="bi bi-clock" aria-hidden="true"></i><span class="payment-poll-message" role="status" aria-live="polite">{% if payment_automatic %}Hóa đơn tự cập nhật khi nhận được giao dịch hợp lệ.{% else %}Chờ ghi nhận thanh toán.{% endif %}</span></div><button type="button" class="btn btn-outline-brand btn-sm" data-check-payment>Kiểm tra thanh toán</button></div>
+        {% elif not payment_automatic and bank_account %}
+          <dl class="payment-bank mt-3"><div><dt>Ngân hàng</dt><dd>{{ bank_account.bank_name }}</dd></div><div><dt>Chủ tài khoản</dt><dd>{{ bank_account.account_holder }}</dd></div><div><dt>Số tài khoản</dt><dd>{{ bank_account.account_number }}<button type="button" class="payment-copy" data-copy-text="{{ bank_account.account_number }}" aria-label="Sao chép số tài khoản"><i class="bi bi-copy" aria-hidden="true"></i></button></dd></div><div><dt>Nội dung chuyển khoản</dt><dd>{{ transfer_content }}<button type="button" class="payment-copy" data-copy-text="{{ transfer_content }}" aria-label="Sao chép nội dung chuyển khoản"><i class="bi bi-copy" aria-hidden="true"></i></button></dd></div></dl>
+        {% else %}<p class="text-muted mt-3">{{ payment_setup_message|default:'Chủ trọ đang cập nhật thông tin chuyển khoản.' }}</p>{% endif %}
+        {% if not payment_automatic %}{% include 'billing/_manual_transfer_card.html' %}{% elif latest_notice.status == 'cho_xac_nhan' %}<p class="small text-muted mt-3 mb-0">Thông tin chuyển khoản của bạn đang được đối chiếu. Vui lòng không chuyển lại.</p>{% endif %}
+      </div>
     {% endif %}
-  {% else %}<p class="text-muted mb-0">Chủ trọ chưa cập nhật thông tin chuyển khoản</p>{% endif %}
-  <span class="copy-feedback small text-success d-block mt-2" role="status" aria-live="polite"></span>
+  {% else %}<p class="text-muted mb-0">Chưa có hóa đơn để thanh toán.</p>{% endif %}
+  <span class="copy-feedback small text-success d-block" role="status" aria-live="polite"></span>
 </section>

@@ -305,6 +305,38 @@ class RentalOperationsTests(TestCase):
         self.assertEqual(contract.deposit_balance, 500000)
         self.assertEqual(contract.initial_electric, 500)
         self.assertEqual(list(contract.services.all()), [self.wifi])
+        self.assertFalse(contract.use_default_services)
+        drafts.generate_monthly_drafts(self.today.month,self.today.year)
+        draft=InvoiceDraft.objects.get(contract=contract)
+        self.assertEqual([item['service'] for item in draft.service_items],[self.wifi.pk])
+        invoice=billing.create_invoice(room=target,month=self.today.month,year=self.today.year,
+                                       new_electric=500,new_water=30)
+        self.assertEqual(list(invoice.invoice_services.values_list('service_id',flat=True)),[self.wifi.pk])
+        self.assertEqual(invoice.invoice_services.get().subtotal,100000)
+
+    def test_unchecking_all_contract_services_survives_form_errors_and_adds_no_monthly_fees(self):
+        self.client.force_login(self.owner)
+        target=self.target_room()
+        tenant=Tenant.objects.create(full_name='Người thuê không đăng ký dịch vụ',
+            id_card_number='060606060607',phone='0901234573')
+        data={'room':target.pk,'tenants':[tenant.pk],'representative':tenant.pk,
+              'start_date':self.today,'end_date':self.today-timedelta(days=1),
+              'deposit':0,'initial_electric':500,'initial_water':30}
+        invalid=self.client.post(reverse('contract_create'),data)
+        self.assertEqual(invalid.status_code,200)
+        self.assertEqual(invalid.context['form']['services'].value(),[])
+        data['end_date']=self.today+timedelta(days=365)
+        response=self.client.post(reverse('contract_create'),data)
+        self.assertEqual(response.status_code,302)
+        contract=Contract.objects.get(room=target)
+        self.assertFalse(contract.use_default_services)
+        self.assertFalse(contract.services.exists())
+        drafts.generate_monthly_drafts(self.today.month,self.today.year)
+        self.assertEqual(InvoiceDraft.objects.get(contract=contract).service_items,[])
+        invoice=billing.create_invoice(room=target,month=self.today.month,year=self.today.year,
+                                       new_electric=500,new_water=30)
+        self.assertFalse(invoice.invoice_services.exists())
+        self.assertEqual(invoice.total_amount,2800000)
 
     def test_tenant_sees_agreed_rent_but_cannot_receive_deposit_print_or_export(self):
         invoice = self.invoice()

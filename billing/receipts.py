@@ -28,7 +28,7 @@ def invoice_statement(invoice):
 
 
 def payment_records():
-    return Payment.objects.select_related('invoice__contract__room', 'invoice__utility_reading', 'recorded_by',
+    return Payment.objects.select_related('invoice__contract__room', 'invoice__utility_reading', 'recorded_by', 'sepay_transaction',
         'payment_notice__tenant', 'payment_notice__processed_by', 'deposit_entry__created_by', 'voided_by',
         'replaces', 'replacement').prefetch_related(
         'invoice__contract__contract_tenants__tenant')
@@ -41,6 +41,7 @@ def payment_receipt(payment):
     recorder = payment.recorded_by or (notice.processed_by if notice else None) or (entry.created_by if entry else None)
     return {**invoice_statement(payment.invoice), 'payment': payment, 'contract': payment.invoice.contract,
         'internal': internal, 'notice': notice, 'deposit_entry': entry, 'recorder': recorder,
+        'sepay_event': getattr(payment, 'sepay_transaction', None),
         'code': payment.display_code, 'amount': payment.amount, 'occurred_on': payment.paid_date,
         'method': payment.get_method_display(), 'note': payment.note,
         'document_title': 'Lịch sử giao dịch đã hủy' if payment.is_voided else (

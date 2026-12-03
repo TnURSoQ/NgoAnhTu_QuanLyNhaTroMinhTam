@@ -1,0 +1,7 @@
+{% if is_modal %}<a class="btn btn-outline-brand btn-sm" href="{% url 'reservation_detail' booking.pk %}">Trang chi tiết</a>{% endif %}
+<a class="btn btn-outline-brand btn-sm" href="{% url 'reservation_print' booking.pk %}" target="_blank" rel="noopener"><i class="bi bi-printer" aria-hidden="true"></i> In</a>
+{% if booking.status == 'awaiting' %}<form method="post" action="{% url 'reservation_detail' booking.pk %}">{% csrf_token %}<input type="hidden" name="action" value="approve">{% if is_modal %}<input type="hidden" name="return_to_list" value="1">{% endif %}<button class="btn btn-primary btn-sm">Duyệt</button></form>{% endif %}
+{% if booking.status == 'held' %}<form method="post" action="{% url 'reservation_detail' booking.pk %}">{% csrf_token %}<input type="hidden" name="action" value="arrived">{% if is_modal %}<input type="hidden" name="return_to_list" value="1">{% endif %}<button class="btn btn-primary btn-sm">Khách đã đến</button></form>{% endif %}
+{% if booking.status == 'held' or booking.status == 'arrived' %}<a class="btn btn-outline-brand btn-sm" href="{% url 'contract_create' %}?reservation={{ booking.pk }}">Lập hợp đồng</a>{% endif %}
+{% if can_owner_cancel %}<button type="button" class="btn btn-outline-brand text-danger btn-sm" data-owner-cancel-open data-cancel-target="reservationCancel{{ booking.pk }}">Hủy đặt phòng</button>{% endif %}
+{% if is_modal %}<button type="button" class="btn btn-outline-brand btn-sm" data-bs-dismiss="modal">Đóng</button>{% endif %}

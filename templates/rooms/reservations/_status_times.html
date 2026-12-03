@@ -1,0 +1,13 @@
+<section class="reservation-times" aria-labelledby="reservationTimesTitle">
+  <div class="reservation-times-heading"><h3 id="reservationTimesTitle">Thời gian đặt phòng</h3><span>Giờ Việt Nam (UTC+7)</span></div>
+  <dl class="reservation-times-grid">
+    <div><dt>Thời gian đặt</dt><dd><time datetime="{{ booking.created_at|date:'c' }}"><span>{{ booking.created_at|date:'d/m/Y' }}</span><span>{{ booking.created_at|date:'H:i' }}</span></time></dd></div>
+    {% if booking.planned_arrival_at %}<div><dt>Dự kiến nhận phòng</dt><dd><time datetime="{{ booking.planned_arrival_at|date:'c' }}"><span>{{ booking.planned_arrival_at|date:'d/m/Y' }}</span><span>{{ booking.planned_arrival_at|date:'H:i' }}</span></time></dd></div>{% endif %}
+    {% if booking.status == 'awaiting' %}<div><dt>Hạn duyệt thời hạn</dt><dd><time datetime="{{ booking.approval_deadline|date:'c' }}"><span>{{ booking.approval_deadline|date:'d/m/Y' }}</span><span>{{ booking.approval_deadline|date:'H:i' }}</span></time></dd></div>{% endif %}
+    <div><dt>Hạn thanh toán cọc</dt><dd>{% if booking.payment_deadline %}<time datetime="{{ booking.payment_deadline|date:'c' }}"><span>{{ booking.payment_deadline|date:'d/m/Y' }}</span><span>{{ booking.payment_deadline|date:'H:i' }}</span></time>{% else %}<span class="reservation-time-empty">Sau khi được duyệt</span>{% endif %}</dd></div>
+    <div><dt>Bắt đầu giữ phòng</dt><dd>{% if booking.paid_at %}<time datetime="{{ booking.paid_at|date:'c' }}"><span>{{ booking.paid_at|date:'d/m/Y' }}</span><span>{{ booking.paid_at|date:'H:i' }}</span></time>{% else %}<span class="reservation-time-empty">Chưa giữ phòng</span>{% endif %}</dd></div>
+    <div{% if booking.status == 'held' %} class="reservation-time-deadline"{% endif %}><dt>Hạn nhận phòng</dt><dd>{% if booking.hold_until %}<time datetime="{{ booking.hold_until|date:'c' }}"><span>{{ booking.hold_until|date:'d/m/Y' }}</span><span>{{ booking.hold_until|date:'H:i' }}</span></time>{% else %}<span class="reservation-time-empty">Chưa giữ phòng</span>{% endif %}</dd></div>
+    {% if booking.arrived_at %}<div><dt>Đã đến nhận phòng</dt><dd><time datetime="{{ booking.arrived_at|date:'c' }}"><span>{{ booking.arrived_at|date:'d/m/Y' }}</span><span>{{ booking.arrived_at|date:'H:i' }}</span></time></dd></div>{% endif %}
+    {% if booking.closed_at %}<div><dt>{% if booking.status == 'cancelled' %}Thời gian hủy{% else %}Thời gian hết hạn{% endif %}</dt><dd><time datetime="{{ booking.closed_at|date:'c' }}"><span>{{ booking.closed_at|date:'d/m/Y' }}</span><span>{{ booking.closed_at|date:'H:i' }}</span></time></dd></div>{% endif %}
+  </dl>
+</section>

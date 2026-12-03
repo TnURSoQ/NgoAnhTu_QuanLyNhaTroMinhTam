@@ -16,6 +16,7 @@ Giờ xem: {{ a.time_label }}
 {% if a.cancelled_by %}Bên hủy lịch: {{ a.get_cancelled_by_display }}
 Lý do hủy: {{ a.cancellation_reason|default:'Không ghi lý do' }}{% endif %}
 {% if a.owner_note and not a.cancelled_by %}Lời nhắn của chủ trọ: {{ a.owner_note }}{% endif %}
+{% if a.outcome_note and a.outcome_note != a.owner_note %}Kết quả ghi nhận: {{ a.outcome_note }}{% endif %}
 {% if site_phone %}Điện thoại chủ trọ: {{ site_phone }}{% endif %}
 {% if reply_to %}Email liên hệ: {{ reply_to }}{% endif %}
 

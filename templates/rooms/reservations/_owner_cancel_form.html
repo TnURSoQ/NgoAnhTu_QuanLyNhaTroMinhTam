@@ -1,0 +1,14 @@
+<section class="reservation-cancel-editor" id="reservationCancel{{ booking.pk }}"{% if not cancel_form.errors %} hidden{% endif %}>
+  <h3>Hủy đặt phòng</h3>
+  <form method="post" action="{% url 'reservation_detail' booking.pk %}" data-owner-cancel-form>
+    {% csrf_token %}<input type="hidden" name="action" value="cancel">{% if is_modal %}<input type="hidden" name="return_to_list" value="1">{% endif %}
+    {{ cancel_form.non_field_errors }}{{ cancel_form.confirm_cancel.errors }}
+    <div data-cancel-reason-step>{% if cancel_form.category %}<label class="form-label" for="{{ cancel_form.category.id_for_label }}">{{ cancel_form.category.label }} <span class="text-danger">*</span></label>{{ cancel_form.category }}{{ cancel_form.category.errors }}{% endif %}<label class="form-label" for="{{ cancel_form.reason.id_for_label }}">{{ cancel_form.reason.label }} <span class="text-danger">*</span></label>{{ cancel_form.reason }}{{ cancel_form.reason.errors }}<p class="small text-muted mt-2">Lý do hủy sẽ được gửi qua email tới {{ booking.email }}.</p><button class="btn btn-outline-brand text-danger mt-1" type="submit">Hủy đặt phòng</button></div>
+    <div class="reservation-cancel-confirm" data-cancel-confirm hidden role="alertdialog" tabindex="-1" aria-labelledby="confirmCancelTitle{{ booking.pk }}">
+      <h4 id="confirmCancelTitle{{ booking.pk }}">Bạn có chắc chắn muốn hủy đặt phòng này?</h4>
+      <p>Phòng P.{{ booking.room.room_number }} · {{ booking.guest_name }}</p><p><strong>Lý do:</strong> <span data-cancel-reason-preview></span></p>
+      {% if strict_cancellation and booking.paid_at %}<p data-owner-cancel-effect data-principal="{{ balance|floatformat:'0g' }}" data-penalty="{{ booking.deposit_amount|floatformat:'0g' }}">Chọn trường hợp hủy để xem trách nhiệm hoàn và phạt cọc.</p>{% elif balance %}<p>Tiền đã nhận được đối chiếu theo chính sách khách đã đồng ý.</p>{% endif %}
+      <div class="d-flex gap-2 flex-wrap"><button class="btn btn-outline-brand btn-sm" type="button" data-cancel-back>Quay lại</button><button class="btn btn-danger btn-sm" name="confirm_cancel" value="yes" type="submit" data-confirm-cancel>Xác nhận hủy</button></div>
+    </div>
+  </form>
+</section>

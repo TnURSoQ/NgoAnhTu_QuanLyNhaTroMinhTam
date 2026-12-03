@@ -1,0 +1,26 @@
+.floating-contact { position: fixed; right: max(24px, env(safe-area-inset-right)); bottom: max(24px, env(safe-area-inset-bottom)); z-index: 1000; }
+.floating-contact-toggle { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; list-style: none; cursor: pointer; color: #fff; background: #1e2823; border: 1px solid #1e2823; box-shadow: 0 5px 18px #1e28232b; user-select: none; }
+.floating-contact-toggle::-webkit-details-marker { display: none; }
+.floating-contact-toggle:hover { background: #374239; }
+.contact-close-icon, .floating-contact[open] .contact-open-icon { display: none; }
+.floating-contact[open] .contact-close-icon { display: block; }
+.floating-contact-channels { position: absolute; right: 3px; bottom: calc(100% + 14px); display: flex; flex-direction: column; gap: 13px; width: max-content; max-width: calc(100vw - 40px); }
+.contact-channel { display: flex; justify-content: flex-end; align-items: center; gap: 12px; }
+.contact-channel-icon { display: grid; place-items: center; flex-shrink: 0; width: 58px; height: 58px; border: 1px solid #e7e9e4; border-radius: 50%; background: #fff; color: #00b88c; box-shadow: 0 3px 9px #1e282317; text-decoration: none; transition: transform .15s ease, box-shadow .15s ease; }
+.contact-channel-icon:hover { transform: translateY(-2px); box-shadow: 0 6px 15px #1e282322; color: #009c77; }
+.contact-channel-label { max-width: 180px; padding: 9px 13px; border: 1px solid #e8e8df; border-radius: 9px; background: #fff; color: #445147; font-size: .8rem; line-height: 1.5; box-shadow: 0 3px 9px #1e28230d; }
+.contact-phone-label { display: flex; flex-direction: column; gap: 2px; padding: 10px 13px; }
+.contact-phone-label > span { font-size: .73rem; color: #737c70; }
+.contact-phone-label strong { font-size: .9rem; font-weight: 600; color: #293b30; }
+.contact-phone-label button { border: 0; background: transparent; color: #a64e34; padding: 3px 0 0; text-align: left; font-size: .73rem; text-decoration: underline; text-underline-offset: 2px; }
+.floating-contact summary:focus-visible, .floating-contact a:focus-visible, .floating-contact button:focus-visible { outline: 3px solid #bc694c; outline-offset: 4px; }
+.floating-contact .contact-copy-feedback:not(.visually-hidden) { position: absolute; right: calc(100% + 12px); bottom: 12px; width: max-content; max-width: min(210px, calc(100vw - 120px)); font-size: .72rem; color: #33513b; background: #fff; padding: 5px 9px; border: 1px solid #e8e8df; border-radius: 5px; }
+@media (max-width: 767.98px) {
+ .floating-contact { right: max(16px, env(safe-area-inset-right)); bottom: max(18px, env(safe-area-inset-bottom)); }
+ .floating-contact-toggle { width: 56px; height: 56px; }
+ .contact-channel-icon { width: 52px; height: 52px; }
+ .floating-contact-channels { right: 2px; gap: 12px; }
+ .contact-channel { gap: 10px; }
+}
+@media (prefers-reduced-motion: reduce) { .contact-channel-icon { transition: none; } }
+@media print { .floating-contact { display: none !important; } }

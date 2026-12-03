@@ -20,7 +20,8 @@ class SharedAmenitiesTests(SupportBase):
 
     def test_configuration_has_only_shared_facilities_without_fee_fields(self):
         form = PropertyInfoForm(instance=self.info)
-        self.assertEqual(set(form.fields), {'shared_choices', 'shared_amenities'})
+        self.assertEqual(set(form.fields), {'shared_choices', 'shared_amenities',
+                                          'access_type', 'fire_safety_ready', 'pets_allowed'})
         self.assertIn('Chỗ để xe', form.initial['shared_choices'])
         self.client.force_login(self.owner)
         page = self.client.get(reverse('billing_settings'))
@@ -77,13 +78,14 @@ class SharedAmenitiesTests(SupportBase):
         self.client.force_login(self.user)
         self.assertContains(self.client.get(reverse('my_room')), 'Tiện ích chung của nhà trọ')
 
-    def test_legacy_shared_tokens_are_not_room_filters_or_private_badges(self):
+    def test_legacy_shared_tokens_are_not_private_badges_and_configured_shared_filters_are_available(self):
         self.other_room.amenities = 'Điều hòa, chỗ để xe, Camera an ninh, Máy giặt chung'
         self.other_room.save()
         self.assertEqual(self.other_room.amenity_list, ['Điều hòa'])
         page = self.client.get(reverse('public_rooms'))
         self.assertNotIn('chỗ để xe', page.context['amenities'])
-        self.assertNotIn('Camera an ninh', page.context['amenities'])
+        self.assertIn('Camera an ninh', page.context['amenities'])
+        self.assertNotIn('Camera an ninh', page.context['private_amenities'])
         self.assertIn('Điều hòa', page.context['amenities'])
 
     def test_room_form_points_shared_facilities_to_property_configuration(self):

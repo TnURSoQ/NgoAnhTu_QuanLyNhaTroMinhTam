@@ -15,6 +15,10 @@ class BootstrapFormMixin:
             widget = field.widget
             if isinstance(widget, forms.CheckboxInput):
                 css = 'form-check-input'
+            elif isinstance(widget, forms.RadioSelect):
+                # CheckboxSelectMultiple also inherits RadioSelect. A choice group
+                # must not inherit text-input sizing on its container and options.
+                css = 'form-choice-group'
             elif isinstance(widget, forms.Select):
                 css = 'form-select'
             else:

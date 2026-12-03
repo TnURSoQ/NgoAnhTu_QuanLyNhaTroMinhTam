@@ -185,7 +185,7 @@ class PaymentCorrectionTests(BillingBase):
         self.assertTrue(notice.payment.is_voided)
         self.client.force_login(self.tenant.user)
         page = self.client.get(reverse('my_invoice_detail', args=[self.invoice.pk]))
-        self.assertContains(page, 'Khoản thu đã hủy ghi nhận')
+        self.assertContains(page, 'Giao dịch đã hủy')
         self.assertTrue(page.context['can_report_transfer'])
         services.report_payment(self.invoice, self.tenant, amount=300000)
         self.assertEqual(PaymentNotice.objects.count(), 2)

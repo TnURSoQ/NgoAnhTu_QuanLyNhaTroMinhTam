@@ -292,7 +292,7 @@ class OwnerMaintenanceTests(SupportBase):
         self.assertContains(response, reverse('maintenance_detail', args=[items[-1].pk]))
         self.assertNotContains(response, other.display_code)
 
-    def test_overview_open_count_and_max_three_new_tasks(self):
+    def test_overview_open_count_and_three_oldest_waiting_tasks(self):
         sent = [self.make_request() for _ in range(4)]
         self.make_request(status='dang_xu_ly')
         self.make_request(status='hoan_thanh')
@@ -301,7 +301,7 @@ class OwnerMaintenanceTests(SupportBase):
         self.assertEqual(response.context['maintenance_count'], 5)
         tasks = [task for task in response.context['tasks'] if task['title'] == 'Yêu cầu sửa chữa mới']
         self.assertEqual(len(tasks), 3)
-        self.assertEqual([t['url'] for t in tasks], [reverse('maintenance_detail', args=[i.pk]) for i in reversed(sent[-3:])])
+        self.assertEqual([t['url'] for t in tasks], [reverse('maintenance_detail', args=[i.pk]) for i in sent[:3]])
         self.assertContains(response, reverse('maintenance_list'))
         self.assertContains(response, 'Yêu cầu sửa chữa mới')
 

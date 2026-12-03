@@ -14,6 +14,7 @@ from accounts.text import normalize
 from rooms.display import representative_of
 from rooms.models import Contract, PropertyInfo
 from rooms.forms import PropertyInfoForm
+from rooms.contact import PublicContactForm
 from . import drafts, services
 from .receipts import invoice_statement
 from .receipts import payment_records
@@ -46,8 +47,9 @@ def _invoices():
 @owner_required
 def invoice_list(request):
     month, year = _period(request)
+    all_periods = request.GET.get('scope') == 'all'
     today = timezone.localdate()
-    if (month, year) == (today.month, today.year):
+    if not all_periods and (month, year) == (today.month, today.year):
         try:
             drafts.generate_monthly_drafts(month, year)
         except ValidationError as exc:
@@ -55,7 +57,8 @@ def invoice_list(request):
     q = request.GET.get('q', '').strip()
     status = request.GET.get('status', '')
     rows = []
-    for inv in _invoices().filter(month=month, year=year).order_by('contract__room__room_number'):
+    invoices = _invoices() if all_periods else _invoices().filter(month=month,year=year)
+    for inv in invoices.order_by('-year','-month','contract__room__room_number'):
         inv.update_status()
         tenant = representative_of(inv.contract)
         if q and normalize(q) not in normalize(' '.join([
@@ -76,6 +79,7 @@ def invoice_list(request):
     return _render(request, 'billing/owner/list.html', {
         'rows': [r for r in rows if not status or r['invoice'].status == status],
         'tabs': tabs, 'status': status, 'q': q, 'month': month, 'year': year,
+        'all_periods': all_periods,
         'draft_count': _pending_drafts(month, year).count(),
         'period_form': PeriodForm(initial={'month': month, 'year': year})})
 
@@ -283,6 +287,8 @@ def payment_correct(request, pk):
 @owner_required
 def billing_settings(request):
     action = request.POST.get('action')
+    contact_form=PublicContactForm(request.POST if request.method=='POST' and action=='contact' else None,
+                                   instance=PropertyInfo.current())
     property_form = PropertyInfoForm(request.POST if request.method == 'POST' and action == 'property' else None,
                                      instance=PropertyInfo.current())
     rate_form = UtilityRateForm(request.POST if request.method == 'POST' and action == 'rate' else None)
@@ -291,11 +297,13 @@ def billing_settings(request):
     bank_form = BankAccountForm(request.POST if request.method == 'POST' and action == 'bank' else None,
                                 initial={k: getattr(bank, k) for k in
                                          ('bank_name', 'account_number', 'account_holder')} if bank else {})
-    if request.method == 'POST' and action in ('rate', 'service', 'bank', 'property'):
-        form = {'rate': rate_form, 'service': service_form, 'bank': bank_form, 'property': property_form}[action]
+    if request.method == 'POST' and action in ('rate', 'service', 'bank', 'property','contact'):
+        form = {'rate': rate_form, 'service': service_form, 'bank': bank_form, 'property': property_form,'contact':contact_form}[action]
         if form.is_valid():
             try:
-                if action == 'property':
+                if action == 'contact':
+                    contact_form.save()
+                elif action == 'property':
                     property_form.save()
                 elif action == 'rate':
                     services.add_utility_rate(**form.cleaned_data)
@@ -308,12 +316,13 @@ def billing_settings(request):
             else:
                 messages.success(request, {'rate': 'Đã thêm đơn giá mới.', 'service': 'Đã thêm dịch vụ.',
                                            'bank': 'Đã cập nhật thông tin chuyển khoản.',
-                                           'property': 'Đã cập nhật tiện ích chung của nhà trọ.'}[action])
+                                           'property': 'Đã cập nhật tiện ích chung của nhà trọ.',
+                                           'contact':'Đã cập nhật thông tin liên hệ.'}[action])
                 return redirect('billing_settings')
     return _render(request, 'billing/owner/settings.html', {
         'rate': UtilityRate.current(), 'rates': UtilityRate.objects.all(),
         'services': Service.objects.order_by('name'), 'rate_form': rate_form, 'service_form': service_form,
-        'bank_account': bank, 'bank_form': bank_form, 'property_form': property_form})
+        'bank_account': bank, 'bank_form': bank_form, 'property_form': property_form,'contact_form':contact_form})
 
 
 def _get_payment_notice(pk):
@@ -327,8 +336,8 @@ def payment_notice_confirm(request, pk):
         messages.error(request, 'Thông báo này đã được xử lý.')
         return redirect('invoice_detail', pk=notice.invoice_id)
     remaining = notice.invoice.total_amount - notice.invoice.total_paid()
-    form = PaymentNoticeConfirmForm(request.POST if request.method == 'POST' else None, initial={
-        'amount': notice.amount if notice.amount is not None else remaining, 'note': notice.note})
+    form = PaymentNoticeConfirmForm(request.POST if request.method == 'POST' else None, payment_method=notice.method, initial={
+        'amount': min(notice.amount, remaining) if notice.amount is not None else remaining, 'note': notice.note})
     if request.method == 'POST' and form.is_valid():
         try:
             data = {k: v for k, v in form.cleaned_data.items() if k != 'method'}
@@ -336,11 +345,13 @@ def payment_notice_confirm(request, pk):
         except ValidationError as e:
             form.add_error(None, e.messages)
         else:
-            messages.success(request, 'Đã xác nhận chuyển khoản và ghi nhận thu tiền.')
+            messages.success(request, 'Đã xác nhận nhận tiền mặt và ghi nhận thu tiền.' if notice.method == Payment.Method.TIEN_MAT
+                             else 'Đã xác nhận chuyển khoản và ghi nhận thu tiền.')
             return redirect('invoice_detail', pk=notice.invoice_id)
     return _render(request, 'billing/owner/notice_action.html', {
         'notice': notice, 'form': form, 'remaining': remaining,
-        'title': 'Xác nhận chuyển khoản', 'submit_label': 'Xác nhận và ghi nhận thu tiền'})
+        'title': 'Xác nhận đã nhận tiền mặt' if notice.method == Payment.Method.TIEN_MAT else 'Xác nhận chuyển khoản',
+        'submit_label': 'Xác nhận và ghi nhận thu tiền'})
 
 
 @owner_required
@@ -356,10 +367,10 @@ def payment_notice_reject(request, pk):
         except ValidationError as e:
             form.add_error(None, e.messages)
         else:
-            messages.success(request, 'Đã từ chối báo chuyển khoản và lưu lý do.')
+            messages.success(request, 'Đã từ chối yêu cầu thanh toán và lưu lý do.')
             return redirect('invoice_detail', pk=notice.invoice_id)
     return _render(request, 'billing/owner/notice_action.html', {
-        'notice': notice, 'form': form, 'title': 'Từ chối chuyển khoản', 'danger': True,
+        'notice': notice, 'form': form, 'title': 'Từ chối yêu cầu tiền mặt' if notice.method == Payment.Method.TIEN_MAT else 'Từ chối chuyển khoản', 'danger': True,
         'remaining': notice.invoice.total_amount - notice.invoice.total_paid(),
         'submit_label': 'Từ chối và gửi lý do'})
 

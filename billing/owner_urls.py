@@ -1,8 +1,11 @@
 from django.urls import path
 
 from . import owner_views as views
+from . import sepay_views
 
 urlpatterns = [
+    path('chuyen-khoan/', sepay_views.transaction_list, name='sepay_transaction_list'),
+    path('chuyen-khoan/<int:pk>/', sepay_views.transaction_detail, name='sepay_transaction_detail'),
     path('', views.invoice_list, name='invoice_list'),
     path('tao/', views.invoice_create, name='invoice_create'),
     path('nhap/', views.invoice_drafts, name='invoice_drafts'),

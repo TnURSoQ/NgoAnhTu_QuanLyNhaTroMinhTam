@@ -1,0 +1,8 @@
+{% if utility_rate %}
+<div class="info-row"><span>Đơn giá điện hiện hành</span><strong>{{ utility_rate.electric_price|floatformat:'0g' }} đ/kWh</strong></div>
+<div class="info-row"><span>Đơn giá nước hiện hành</span><strong>{{ utility_rate.water_price|floatformat:'0g' }} {{ utility_rate.water_unit_label }}</strong></div>
+<p class="small text-muted mt-2 mb-0">Áp dụng từ {{ utility_rate.effective_date|date:'d/m/Y' }}.
+{% if utility_rate.water_billing_method == 'per_person' %}Tiền nước = đơn giá × số người tính nước trong kỳ. Thu đủ tháng, không chia theo ngày ở; chủ trọ chốt số người trên từng hóa đơn.
+{% else %}Tiền nước = (chỉ số mới − chỉ số cũ) × đơn giá/m³.
+{% endif %}{% if owner_view %}Hóa đơn từng kỳ lưu riêng đơn giá, cách tính và số tiền.{% endif %}</p>
+{% else %}<div class="info-row"><span>Đơn giá điện nước</span><strong>{% if owner_view %}Chưa cấu hình{% else %}Vui lòng liên hệ chủ trọ{% endif %}</strong></div>{% endif %}

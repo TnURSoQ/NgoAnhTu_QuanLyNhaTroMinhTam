@@ -7,7 +7,7 @@
     <p class="text-muted mb-0">Quản lý danh sách phòng, tình trạng thuê và thông tin chi tiết.</p>
   </div>
 <div class="d-flex gap-2 flex-wrap"><a class="btn btn-outline-brand" href="{% url 'rooms_print' %}" target="_blank" rel="noopener"><i class="bi bi-printer"></i> In toàn bộ phòng</a>
-  <a class="btn btn-primary" href="{% url 'room_create' %}"><i class="bi bi-plus-lg"></i> Thêm phòng</a></div>
+  <a class="btn btn-primary" href="{% url 'room_create' %}{% if floor != None %}?floor={{ floor }}{% endif %}"><i class="bi bi-plus-lg"></i> Thêm phòng</a></div>
 </div>
 
 <form method="get" class="toolbar">
@@ -24,6 +24,7 @@
 </form>
 
 <div class="filter-tabs">
+  <a class="filter-tab {% if status == 'da_dat' %}active{% endif %}" href="{% querystring status='da_dat' %}">Đã được đặt <span>{{ counts.da_dat }}</span></a>
   <a class="filter-tab {% if not status %}active{% endif %}" href="{% querystring status=None %}">Tất cả <span>{{ counts.all }}</span></a>
   <a class="filter-tab {% if status == 'trong' %}active{% endif %}" href="{% querystring status='trong' %}">Còn trống <span>{{ counts.trong }}</span></a>
   <a class="filter-tab {% if status == 'dang_thue' %}active{% endif %}" href="{% querystring status='dang_thue' %}">Đang thuê <span>{{ counts.dang_thue }}</span></a>
@@ -46,6 +47,7 @@
       {% if i.tenant %}
         <div class="room-line"><i class="bi bi-person"></i> {{ i.tenant.full_name }}</div>
         <div class="room-line muted"><i class="bi bi-calendar3"></i> Thuê từ {{ i.contract.start_date|date:"d/m/Y" }}</div>
+      {% elif i.room.is_reserved %}<div class="room-line muted">Đang giữ phòng cho khách đặt cọc</div>
       {% elif i.room.status == 'bao_tri' %}
         <div class="room-line muted"><i class="bi bi-wrench"></i> Đang sửa chữa</div>
       {% else %}
@@ -60,7 +62,8 @@
 {% else %}
 <div class="soft-card p-5 text-center text-muted">
   <div class="fs-1">🔍</div>
-  <p class="mb-3">Không tìm thấy phòng nào phù hợp.</p>
+  <p class="mb-3">{% if empty_floor %}Tầng {{ floor }} chưa có phòng.{% else %}Không tìm thấy phòng nào phù hợp.{% endif %}</p>
+  {% if empty_floor %}<a class="btn btn-primary me-2" href="{% url 'room_create' %}?floor={{ floor }}">Thêm phòng tầng {{ floor }}</a>{% endif %}
   <a class="btn btn-outline-brand" href="{% url 'room_list' %}">Xem tất cả phòng</a>
 </div>
 {% endif %}

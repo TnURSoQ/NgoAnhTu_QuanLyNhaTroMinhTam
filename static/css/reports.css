@@ -169,3 +169,15 @@
   .report-kpi .value { font-size: 1.5rem; }
 }
 @media (max-width: 767.98px) { .report-aging { grid-template-columns: repeat(2, minmax(0, 1fr)); } .report-panel { padding: 1rem; } }
+.report-filter-field[hidden] { display:none !important; }
+.report-filter-bar { display:flex; flex-wrap:wrap; align-items:flex-end; gap:.85rem; }
+.report-filter-intro { flex:0 1 180px; min-width:160px; order:-1; }
+.report-filter-field { flex:1 1 130px; }
+.report-filter-field:has(#reportRange) { flex-basis:175px; }
+.report-filter-bar > .btn { flex:0 0 auto; min-height:40px; }
+@media (max-width:575.98px) {
+  .report-filter-intro { flex:1 1 100%; }
+  .report-filter-field { flex:1 1 calc(50% - .85rem); }
+  .report-filter-field:has(#reportRange) { flex-basis:100%; }
+  .report-filter-bar > .btn { flex:1 1 100%; }
+}

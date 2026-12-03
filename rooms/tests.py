@@ -142,7 +142,7 @@ class RoomListTests(RoomOwnerBase):
 
     def test_counts_and_cards(self):
         r = self.client.get(reverse('room_list'))
-        self.assertEqual(r.context['counts'], {'all': 3, 'dang_thue': 1, 'trong': 1, 'bao_tri': 1})
+        self.assertEqual(r.context['counts'], {'all': 3, 'dang_thue': 1, 'trong': 1, 'bao_tri': 1, 'da_dat': 0})
         self.assertContains(r, 'P.101')
         self.assertContains(r, '2.500.000 đ')
         self.assertContains(r, 'Nguyễn Minh An')

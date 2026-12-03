@@ -4,7 +4,7 @@ from io import StringIO
 
 from django.core.exceptions import ValidationError
 from django.core.management import call_command
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -14,6 +14,7 @@ from . import services
 from .models import Invoice, InvoiceService, Payment, Service, UtilityRate, UtilityReading
 
 
+@override_settings(SEPAY_MODE='disabled', SEPAY_WEBHOOK_SECRET='')
 class BillingBase(TestCase):
     @classmethod
     def setUpTestData(cls):

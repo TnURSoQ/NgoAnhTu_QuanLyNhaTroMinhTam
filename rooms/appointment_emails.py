@@ -30,6 +30,8 @@ EVENT_TEXT = {
     Mail.Event.VISITED: ('Cảm ơn bạn đã đến xem phòng', 'Chủ trọ đã ghi nhận bạn đến xem phòng. Nếu cần trao đổi thêm, bạn có thể liên hệ lại.'),
     Mail.Event.LEASED: ('Đã ghi nhận chốt thuê phòng', 'Chủ trọ đã ghi nhận chốt thuê. Các điều khoản và ngày nhận phòng thực hiện theo hợp đồng hai bên thống nhất.'),
     Mail.Event.DETAILS: ('Thông tin lịch hẹn của bạn', 'Chủ trọ đã cập nhật địa chỉ email nhận thông báo. Đây là thông tin lịch hẹn hiện tại của bạn.'),
+    Mail.Event.EXPIRED: ('Yêu cầu xem phòng đã hết hạn xác nhận', 'Lịch chưa được xác nhận trước khi kết thúc buổi bạn yêu cầu. Bạn có thể liên hệ nhà trọ hoặc đặt một lịch mới phù hợp hơn.'),
+    Mail.Event.NO_SHOW: ('Kết quả lịch xem phòng', 'Chủ trọ đã ghi nhận bạn không đến theo lịch hẹn. Nếu thông tin chưa đúng hoặc muốn hẹn lại, vui lòng liên hệ nhà trọ.'),
 }
 
 
@@ -98,6 +100,10 @@ def dispatch_email(pk, force=False):
         record = Mail.objects.select_related('appointment').filter(pk=pk).first()
         if record is None or record.status in (Mail.Status.SENT, Mail.Status.SUPERSEDED):
             return False
+        from .appointment_schedule import has_ended
+        if record.event in (Mail.Event.BOOKED, Mail.Event.CONFIRMED, Mail.Event.RESCHEDULED) and has_ended(record.appointment):
+            Mail.objects.filter(pk=pk).update(status=Mail.Status.SUPERSEDED, next_attempt_at=None)
+            return False
         if record.revision != record.appointment.notification_version or record.recipient != record.appointment.visitor_email:
             Mail.objects.filter(pk=pk).exclude(status=Mail.Status.SENT).update(status=Mail.Status.SUPERSEDED, next_attempt_at=None)
             return False
@@ -110,6 +116,14 @@ def dispatch_email(pk, force=False):
         problem = configuration_problem()
         if problem:
             Mail.objects.filter(pk=pk).update(status=Mail.Status.PENDING, error_code=problem)
+            return False
+        domain = record.recipient.rsplit('@', 1)[-1].lower()
+        if (settings.EMAIL_BACKEND == 'django.core.mail.backends.smtp.EmailBackend'
+                and settings.EMAIL_HOST not in ('localhost', '127.0.0.1', '::1')
+                and (domain in ('example.com', 'example.org', 'example.net')
+                     or domain.endswith(('.test', '.invalid', '.example', '.localhost')))):
+            Mail.objects.filter(pk=pk).update(status=Mail.Status.FAILED, error_code='reserved_recipient',
+                                            attempts=MAX_ATTEMPTS, next_attempt_at=None)
             return False
         # Compare-and-set avoids sending twice when a retry and a web request pick the same record.
         claimed = Mail.objects.filter(pk=pk, status=record.status, attempts=record.attempts).update(
