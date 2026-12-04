@@ -1,4 +1,7 @@
 import json
+import logging
+import re
+import time
 
 from django import forms
 from django.conf import settings
@@ -20,6 +23,8 @@ from .models import Invoice, SePayTransaction
 from .views import _invoices_of
 from .vietqr import qr_png
 
+logger = logging.getLogger(__name__)
+
 
 @csrf_exempt
 @require_POST
@@ -39,6 +44,12 @@ def webhook(request, mode):
         return JsonResponse({'success': False}, status=413)
     if not sepay.verify_signature(body, request.headers.get('X-SePay-Timestamp', ''),
                                   request.headers.get('X-SePay-Signature', '')):
+        timestamp = request.headers.get('X-SePay-Timestamp', '')
+        signature = request.headers.get('X-SePay-Signature', '')
+        timestamp_valid = bool(re.fullmatch(r'[0-9]{10}', timestamp))
+        logger.warning('SePay authentication rejected: body_bytes=%s timestamp_valid=%s timestamp_fresh=%s signature_format=%s',
+            len(body), timestamp_valid, timestamp_valid and abs(time.time() - int(timestamp)) <= 300,
+            bool(re.fullmatch(r'sha256=[0-9a-f]{64}', signature)))
         return JsonResponse({'success': False}, status=401)
     try:
         payload = json.loads(body)

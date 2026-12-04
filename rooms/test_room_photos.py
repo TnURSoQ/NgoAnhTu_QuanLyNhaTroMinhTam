@@ -76,6 +76,37 @@ class RoomPhotoTests(TestCase):
         self.assertContains(response, 'Wifi')
         self.assertContains(response, '2.500.000')
 
+    @override_settings(CLOUD_DEPLOYMENT=True)
+    def test_cloud_upload_finishes_before_calendar_is_locked(self):
+        self.client.force_login(self.owner)
+        from rooms.appointment_schedule import lock_calendar
+        events = []
+        original_save = FileSystemStorage.save
+        def save(storage, *args, **kwargs):
+            events.append('upload')
+            return original_save(storage, *args, **kwargs)
+        def lock():
+            events.append('lock')
+            return lock_calendar()
+        with patch.object(FileSystemStorage, 'save', autospec=True, side_effect=save), \
+                patch('rooms.appointment_schedule.lock_calendar', side_effect=lock):
+            response = self.upload(uploaded_photo(), uploaded_photo('other.png'))
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(events, ['upload', 'upload', 'lock'])
+        self.assertEqual(RoomPhoto.objects.count(), 2)
+
+    @override_settings(CLOUD_DEPLOYMENT=True)
+    def test_prepared_cloud_images_are_removed_if_database_save_fails(self):
+        from django.db import DatabaseError
+        from pathlib import Path
+        self.client.force_login(self.owner)
+        before = set(Path(self.photo_directory.name).rglob('*.png'))
+        with patch.object(RoomPhoto, 'save', side_effect=DatabaseError('failure')):
+            response = self.upload(uploaded_photo())
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(RoomPhoto.objects.exists())
+        self.assertEqual(set(Path(self.photo_directory.name).rglob('*.png')), before)
+
     def test_bad_file_and_oversized_image_are_rejected(self):
         self.client.force_login(self.owner)
         bad = SimpleUploadedFile('room.png', b'<html>not-an-image</html>', content_type='image/png')

@@ -26,8 +26,16 @@ def _with_unread_state(queryset, user_id, kind, time_field, unread_only):
     return queryset.filter(is_unread=True) if unread_only else queryset
 
 
+def _empty_notification_date():
+    from django.db.models import DateField, Value
+    from django.db.models.functions import Cast
+    # PostgreSQL resolves untyped NULL-only UNION branches to text. Keep the
+    # date column typed even when other branches are omitted as empty queries.
+    return Cast(Value(None), output_field=DateField())
+
+
 def notification_feed_for(tenant, unread_only=False):
-    from django.db.models import Case, CharField, DateField, F, TextField, Value, When
+    from django.db.models import Case, CharField, F, TextField, Value, When
     fields = ('id', 'title', 'notification_kind', 'notification_time',
               'notification_content', 'notification_status', 'notification_expected', 'is_unread')
     announcements = _with_unread_state(announcements_for(tenant), tenant.user_id,
@@ -35,7 +43,7 @@ def notification_feed_for(tenant, unread_only=False):
         notification_kind=Value('announcement', output_field=CharField()),
         notification_time=F('updated_at'), notification_content=F('content'),
         notification_status=Value('', output_field=CharField()),
-        notification_expected=Value(None, output_field=DateField()),
+        notification_expected=_empty_notification_date(),
     ).values(*fields)
     replies = _with_unread_state(MR.objects.filter(tenant=tenant).exclude(status=MR.Status.DA_GUI),
                                tenant.user_id, 'maintenance', 'updated_at', unread_only).order_by().annotate(
@@ -50,7 +58,7 @@ def notification_feed_for(tenant, unread_only=False):
         title=Concat(Value('Hồ sơ người ở cùng: '), F('full_name')),
         notification_kind=Value('cooccupant_decision', output_field=CharField()),
         notification_time=F('reviewed_at'), notification_content=F('review_note'),
-        notification_status=F('status'), notification_expected=Value(None, output_field=DateField()),
+        notification_status=F('status'), notification_expected=_empty_notification_date(),
     ).values(*fields)
     from billing.models import Payment
     from django.db.models.functions import Cast
@@ -60,7 +68,7 @@ def notification_feed_for(tenant, unread_only=False):
                    default=Value('Khoản thanh toán đã hủy ghi nhận'), output_field=CharField()),
         notification_kind=Value('payment_correction', output_field=CharField()), notification_time=F('voided_at'),
         notification_content=Concat(Value('Giao dịch #'), Cast('pk', CharField()), Value(' · '), F('void_reason'), output_field=TextField()),
-        notification_status=Value('', output_field=CharField()), notification_expected=Value(None, output_field=DateField()),
+        notification_status=Value('', output_field=CharField()), notification_expected=_empty_notification_date(),
     ).values(*fields)
     from rooms.contract_notifications import feeds
     due, events = feeds(tenant.user, owner=False, unread_only=unread_only, fields=fields)
@@ -74,7 +82,7 @@ TRANSITIONS = {
 
 
 def owner_notification_feed(user, unread_only=False):
-    from django.db.models import Case, CharField, DateField, F, TextField, Value, When
+    from django.db.models import Case, CharField, F, TextField, Value, When
     from django.db.models.functions import Concat
     from billing.models import PaymentNotice
     from rooms.models import ViewingAppointment
@@ -88,7 +96,7 @@ def owner_notification_feed(user, unread_only=False):
         notification_time=F('created_at'),
         notification_content=Concat(Value('Phòng '), F('room__room_number'), Value(' · '),
                                     F('tenant__full_name'), output_field=TextField()),
-        notification_expected=Value(None, output_field=DateField()), target_id=F('pk'),
+        notification_expected=_empty_notification_date(), target_id=F('pk'),
     ).values(*fields)
     appointments = _with_unread_state(
         ViewingAppointment.objects.filter(status=ViewingAppointment.Status.CHO_XAC_NHAN).exclude(expired_pending_q()), user.pk,
@@ -120,7 +128,7 @@ def owner_notification_feed(user, unread_only=False):
         notification_time=F('created_at'),
         notification_content=Concat(Value('Phòng '), F('invoice__contract__room__room_number'), Value(' · '),
                                     F('tenant__full_name'), output_field=TextField()),
-        notification_expected=Value(None, output_field=DateField()), target_id=F('invoice_id'),
+        notification_expected=_empty_notification_date(), target_id=F('invoice_id'),
     ).values(*fields)
     cooccupants = _with_unread_state(CoOccupantRequest.objects.filter(status=CoOccupantRequest.Status.PENDING,
         contract__status=Contract.Status.HIEU_LUC), user.pk, 'owner_cooccupant', 'created_at', unread_only).order_by().annotate(
@@ -129,7 +137,7 @@ def owner_notification_feed(user, unread_only=False):
         notification_time=F('created_at'),
         notification_content=Concat(Value('Phòng '), F('contract__room__room_number'), Value(' · '),
                                     F('submitted_by__full_name'), output_field=TextField()),
-        notification_expected=Value(None, output_field=DateField()), target_id=F('pk'),
+        notification_expected=_empty_notification_date(), target_id=F('pk'),
     ).values(*fields)
     from rooms.contract_notifications import feeds
     due, events = feeds(user, owner=True, unread_only=unread_only, fields=fields)

@@ -1,0 +1,13 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "django",
+  "buildCommand": "python scripts/vercel-build.py",
+  "ignoreCommand": "python scripts/vercel-ignore.py",
+  "regions": ["sin1"],
+  "functions": {
+    "nhatro_minhtam/wsgi.py": {
+      "maxDuration": 300,
+      "includeFiles": "templates/**"
+    }
+  }
+}

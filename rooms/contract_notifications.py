@@ -1,12 +1,12 @@
 """Date-derived reminders work without cron and never write during GET requests."""
 from datetime import timedelta
 
-from django.db.models import Case, CharField, DateField, DateTimeField, F, OuterRef, Subquery, TextField, Value, When
+from django.db.models import Case, CharField, DateTimeField, F, OuterRef, Subquery, TextField, Value, When
 from django.db.models.functions import Cast, Coalesce, Concat, Greatest
 from django.utils import timezone
 
 from accounts.permissions import is_owner
-from support.services import _with_unread_state
+from support.services import _empty_notification_date, _with_unread_state
 from .models import Contract, ContractEvent, ContractRenewal
 
 
@@ -53,10 +53,10 @@ def feeds(user, *, owner, unread_only, fields):
     due = due_queryset(user)
     due = _with_unread_state(due, getattr(user, 'pk', None), 'contract_due', 'notification_time', unread_only).annotate(
         notification_kind=Value('contract_due', output_field=CharField()),
-        notification_expected=Value(None, output_field=DateField()))
+        notification_expected=_empty_notification_date())
     events = _with_unread_state(event_queryset(user), getattr(user, 'pk', None), 'contract_event', 'created_at', unread_only).order_by().annotate(
         notification_kind=Value('contract_event', output_field=CharField()), notification_time=F('created_at'),
-        notification_content=F('content'), notification_expected=Value(None, output_field=DateField()))
+        notification_content=F('content'), notification_expected=_empty_notification_date())
     if owner:
         due = due.annotate(target_id=F('pk'))
         events = events.annotate(target_id=F('contract_id'))

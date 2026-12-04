@@ -63,6 +63,47 @@ class NotificationReadTests(SupportBase):
         self.assertFalse(response.context['notifications'][0]['is_unread'])
         self.assertNotContains(response, 'is-unread')
 
+    def test_switching_from_owner_to_tenant_without_active_contract_loads_home(self):
+        from rooms.models import Contract
+        from .services import notification_feed_for
+        self.contract.status = Contract.Status.KET_THUC
+        self.contract.save()
+        expected = timezone.localdate() + timedelta(days=2)
+        repair = self.make_request(status=MR.Status.DANG_XU_LY, expected_done=expected,
+                                   owner_note='Đã hẹn kiểm tra thiết bị.')
+        self.user.set_password('notification-regression-password')
+        self.user.save(update_fields=['password'])
+        self.client.force_login(self.owner)
+        self.client.post(reverse('logout'))
+        response = self.client.post(reverse('login'), {
+            'username': self.user.username, 'password': 'notification-regression-password',
+        }, follow=True)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context['notification_unread_count'], 1)
+        self.assertEqual(self.count(), 1)
+        item = next(row for row in self.panel().context['notifications'] if row['notification_kind'] == 'maintenance')
+        self.assertEqual(item['notification_expected'], expected)
+        self.assertEqual(item['id'], repair.pk)
+        repair.delete()
+        self.assertEqual(notification_feed_for(self.tenant).count(), 0)
+        self.assertEqual(self.client.get(reverse('home')).status_code, 200)
+
+    def test_mixed_notification_feed_preserves_dates_and_null_dates(self):
+        from django.core.paginator import Paginator
+        from .services import notification_feed_for
+        notice = self.announce()
+        expected = timezone.localdate() + timedelta(days=3)
+        repair = self.make_request(status=MR.Status.DANG_XU_LY, expected_done=expected)
+        feed = notification_feed_for(self.tenant)
+        self.assertEqual(feed.count(), 2)
+        items = {row['notification_kind']: row for row in feed}
+        self.assertIsNone(items['announcement']['notification_expected'])
+        self.assertEqual(items['announcement']['id'], notice.pk)
+        self.assertEqual(items['maintenance']['notification_expected'], expected)
+        self.assertEqual(items['maintenance']['id'], repair.pk)
+        self.assertEqual(len(Paginator(feed, 1).get_page(2)), 1)
+        self.assertEqual(self.count(), 2)
+
     def test_each_user_reads_independently_and_cannot_reuse_another_users_token(self):
         repair = self.make_request()
         self.client.force_login(self.owner)

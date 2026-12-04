@@ -9,8 +9,13 @@ from accounts.forms import ChangePasswordForm
 from accounts.identity_views import identity_image
 from billing import views as billing_views
 from billing import sepay_views
+from operations import views as operation_views
+from operations.uploads import issue_upload
 
 urlpatterns = [
+    path('he-thong/suc-khoe/', operation_views.health, name='deployment_health'),
+    path('he-thong/tac-vu/<str:name>/', operation_views.scheduled_job, name='scheduled_job'),
+    path('he-thong/tai-tep/', issue_upload, name='cloud_upload'),
     path('thanh-toan/sepay/<str:mode>/', sepay_views.webhook, name='sepay_webhook'),
     path('admin/', admin.site.urls),
     path('', accounts_views.home, name='home'),

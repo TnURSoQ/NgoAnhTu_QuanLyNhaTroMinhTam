@@ -19,6 +19,8 @@ from dotenv import load_dotenv
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / '.env', override=False)
+DEPLOYMENT_MODE = os.environ.get('DEPLOYMENT_MODE', 'local').strip().lower()
+CLOUD_DEPLOYMENT = DEPLOYMENT_MODE == 'cloud'
 PRIVATE_MEDIA_ROOT = BASE_DIR / 'private-media'
 
 
@@ -29,7 +31,9 @@ PRIVATE_MEDIA_ROOT = BASE_DIR / 'private-media'
 SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', 'django-insecure-da=$54_gmq(af$2%!=0+q5nkn(o+9!ov7y3aausg_!ftom)nr0')
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = os.environ.get('DJANGO_DEBUG', '1').lower() in ('1', 'true', 'yes')
+DEBUG = os.environ.get('DJANGO_DEBUG', '0' if CLOUD_DEPLOYMENT else '1').lower() in ('1', 'true', 'yes')
+if CLOUD_DEPLOYMENT and (DEBUG or len(SECRET_KEY) < 50 or SECRET_KEY.startswith('django-insecure-')):
+    raise ImproperlyConfigured('Triển khai cần DJANGO_DEBUG=0 và DJANGO_SECRET_KEY riêng dài ít nhất 50 ký tự.')
 
 # Sandbox always uses a separate local database, never the live receipt ledger.
 SEPAY_MODE = os.environ.get('SEPAY_MODE', 'disabled').strip().lower()
@@ -57,6 +61,7 @@ INSTALLED_APPS = [
     'billing',
     'reports',
     'support',
+    'operations',
 ]
 
 MIDDLEWARE = [
@@ -65,6 +70,7 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'operations.uploads.CloudUploadMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
@@ -116,11 +122,18 @@ if database_url:
         'PASSWORD': unquote(database_parts.password or ''),
         'HOST': database_parts.hostname or '',
         'PORT': database_parts.port or 5432,
-        'CONN_MAX_AGE': 60,
-        'OPTIONS': {'sslmode': parse_qs(database_parts.query).get('sslmode', ['prefer'])[0]},
+        'CONN_MAX_AGE': 0 if CLOUD_DEPLOYMENT else 60,
+        'DISABLE_SERVER_SIDE_CURSORS': True,
+        'OPTIONS': {
+            'sslmode': parse_qs(database_parts.query).get('sslmode', ['require'])[0],
+            'prepare_threshold': None,
+            'connect_timeout': 10,
+        },
     }
     if not DATABASES['default']['NAME']:
         raise ImproperlyConfigured('DATABASE_URL cần có tên cơ sở dữ liệu.')
+if CLOUD_DEPLOYMENT and not database_url:
+    raise ImproperlyConfigured('Triển khai cần DATABASE_URL PostgreSQL; không dùng SQLite trên Vercel.')
 
 
 # Password validation
@@ -189,6 +202,7 @@ LOGIN_REDIRECT_URL = 'home'
 LOGOUT_REDIRECT_URL = 'home'
 NUMBER_GROUPING = 3  # hiện 2.392.500 thay vì 2392500
 STATICFILES_DIRS = [BASE_DIR / 'static']
+STATIC_ROOT = BASE_DIR / 'staticfiles'
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
@@ -196,3 +210,16 @@ MEDIA_ROOT = BASE_DIR / 'media'
 SITE_NAME = 'Nhà trọ Minh Tâm'
 SITE_ADDRESS = os.environ.get('SITE_ADDRESS', 'Đà Nẵng')
 SITE_PHONE = os.environ.get('SITE_PHONE', '')
+
+# Cloud settings live in a separate module; the local database and files remain local.
+STORAGES = {
+    'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+    'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
+}
+CRON_SECRET = os.environ.get('CRON_SECRET', '')
+CLOUDINARY_CLOUD_NAME = os.environ.get('CLOUDINARY_CLOUD_NAME', '')
+CLOUDINARY_API_KEY = os.environ.get('CLOUDINARY_API_KEY', '')
+CLOUDINARY_API_SECRET = os.environ.get('CLOUDINARY_API_SECRET', '')
+if CLOUD_DEPLOYMENT:
+    from .cloud_settings import configure_cloud
+    configure_cloud(globals(), os.environ)

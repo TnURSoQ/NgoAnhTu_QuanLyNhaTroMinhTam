@@ -1,4 +1,5 @@
 from django.contrib import messages
+from django.conf import settings
 from django.contrib.messages.views import SuccessMessageMixin
 from django.db.models import Prefetch
 from django.db import DatabaseError, transaction
@@ -129,7 +130,20 @@ class RoomFormMixin(OwnerRequiredMixin, SuccessMessageMixin):
 
     def form_valid(self, form):
         written_files = []
+        saved = False
         try:
+            uploads = form.cleaned_data['photos']
+            if getattr(settings, 'CLOUD_DEPLOYMENT', False):
+                # Network uploads must not hold the shared reservation/calendar lock.
+                from pathlib import Path
+                import uuid
+                storage = RoomPhoto._meta.get_field('image').storage
+                prepared = []
+                for upload in uploads:
+                    name = storage.save(f'rooms/uploads/{uuid.uuid4().hex}{Path(upload.name).suffix.lower()}', upload)
+                    written_files.append((storage, name))
+                    prepared.append(name)
+                uploads = prepared
             with transaction.atomic():
                 from .appointment_schedule import lock_calendar
                 lock_calendar()
@@ -157,12 +171,12 @@ class RoomFormMixin(OwnerRequiredMixin, SuccessMessageMixin):
                 self.object = form.save()
                 self.object.photos.filter(pk__in=deleted_ids).delete()
                 new_photos = []
-                for index, upload in enumerate(form.cleaned_data['photos']):
+                for index, upload in enumerate(uploads):
                     photo = RoomPhoto(room=self.object, image=upload, position=remaining + index)
                     try:
                         photo.save()
                     finally:
-                        if photo.image._committed:
+                        if photo.image._committed and not getattr(settings, 'CLOUD_DEPLOYMENT', False):
                             written_files.append((photo.image.storage, photo.image.name))
                     new_photos.append(photo)
                 index = form.cleaned_data.get('new_cover_index')
@@ -174,11 +188,18 @@ class RoomFormMixin(OwnerRequiredMixin, SuccessMessageMixin):
                     photo.position = position
                 if photos:
                     RoomPhoto.objects.bulk_update(photos, ['position'])
+            saved = True
         except (OSError, DatabaseError):
-            for storage, name in written_files:
-                storage.delete(name)
             form.add_error(None, 'Chưa lưu được phòng và ảnh. Vui lòng thử lại; các thay đổi chưa được lưu.')
             return self.form_invalid(form)
+        finally:
+            if not saved:
+                for storage, name in written_files:
+                    try:
+                        storage.delete(name)
+                    except OSError:
+                        import logging
+                        logging.getLogger(__name__).warning('Deferred cleanup of uncommitted room image.')
         messages.success(self.request, self.get_success_message(form.cleaned_data))
         return HttpResponseRedirect(self.get_success_url())
 

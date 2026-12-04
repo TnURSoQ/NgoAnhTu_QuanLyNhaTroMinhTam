@@ -2,10 +2,12 @@ import uuid
 from pathlib import Path
 
 from django.conf import settings
-from django.core.files.storage import FileSystemStorage
+from django.core.files.storage import FileSystemStorage, storages
 
 
 def identity_storage():
+    if getattr(settings, 'CLOUD_DEPLOYMENT', False):
+        return storages['private']
     return FileSystemStorage(location=settings.PRIVATE_MEDIA_ROOT)
 
 

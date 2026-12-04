@@ -2,6 +2,8 @@
 
 Website hỗ trợ tìm phòng và quản lý hoạt động của một nhà trọ tại Đà Nẵng. Khách có thể xem phòng, đặt lịch xem hoặc đặt cọc giữ phòng; chủ trọ theo dõi hợp đồng, người thuê, hóa đơn và các công việc cần xử lý.
 
+[Truy cập website](https://nhatro-minhtam.vercel.app)
+
 ## Người sử dụng
 
 | Vai trò | Chức năng chính |
@@ -27,10 +29,11 @@ Website hỗ trợ tìm phòng và quản lý hoạt động của một nhà tr
 | --- | --- |
 | Ứng dụng | Python, Django |
 | Giao diện | Django Templates, Bootstrap, JavaScript, CSS |
-| Cơ sở dữ liệu | SQLite khi chạy cục bộ; có cấu hình hỗ trợ PostgreSQL |
+| Cơ sở dữ liệu | SQLite khi chạy cục bộ; PostgreSQL trên Supabase khi triển khai |
+| Triển khai và tệp | Vercel, Cloudinary cho ảnh phòng, Supabase Storage cho tài liệu riêng tư |
 | Xử lý ảnh, mã QR và bảng tính | Pillow, qrcode, openpyxl |
 
-Phiên bản thư viện được ghi trong [requirements.txt](requirements.txt). Môi trường phát triển đã kiểm tra sử dụng Python 3.14 và Django 5.2.1.
+Phiên bản thư viện được ghi trong [requirements.txt](requirements.txt). Django dùng nhánh 5.2 LTS; cấu hình triển khai sử dụng Python 3.12.
 
 ## Chạy trên máy tính
 
@@ -90,6 +93,7 @@ scripts/           Công cụ cài đặt và tác vụ hỗ trợ
 - [Lịch xem phòng và kết quả hẹn](docs/appointment-workflow.md)
 - [Đặt phòng, cọc và chính sách xử lý](docs/direct-reservations.md)
 - [Luồng thanh toán hóa đơn](docs/sepay-payments.md)
+- [Triển khai trên Vercel, Supabase và Cloudinary](docs/deployment.md)
 
 ## Cấu hình và dữ liệu riêng
 

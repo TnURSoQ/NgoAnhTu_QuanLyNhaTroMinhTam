@@ -8,12 +8,16 @@ from .models import Contract, ContractTenant, Room, RoomPhoto
 
 @receiver(post_save, sender=ContractTenant)
 def create_account_for_representative(sender, instance, **kwargs):
+    if kwargs.get('raw'):
+        return
     # Quy tắc: chỉ người đại diện được cấp tài khoản
     if instance.is_representative:
         create_account_for_tenant(instance.tenant)
 
 @receiver(post_save, sender=Contract)
 def sync_room_status_on_save(sender, instance, **kwargs):
+    if kwargs.get('raw'):
+        return
     _sync_room(instance.room_id)
     if kwargs.get('created') and not kwargs.get('raw') and instance.status == Contract.Status.HIEU_LUC:
         from .appointment_services import reconcile_created_contract

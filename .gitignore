@@ -3,6 +3,13 @@ venv/
 __pycache__/
 *.pyc
 .env
+.env.*
+!.env.example
+.vercel/
+.supabase/
+staticfiles/
+*.dump
+*.backup
 db.sqlite3
 *.sqlite3
 *.sqlite3-*

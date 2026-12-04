@@ -12,6 +12,7 @@ def site_info(request):
         'SITE_ADDRESS': getattr(settings, 'SITE_ADDRESS', ''),
         'SITE_PHONE': contact['phone'] or getattr(settings,'SITE_PHONE',''),
         'public_contacts':contact,
+        'cloud_uploads_enabled': getattr(settings, 'CLOUD_DEPLOYMENT', False),
         'sepay_mode': settings.SEPAY_MODE,
         'sepay_secret_configured': bool(settings.SEPAY_WEBHOOK_SECRET),
     }
