@@ -1,0 +1,39 @@
+<footer class="pub-footer">
+  <div class="pub-container footer-layout">
+    <div class="footer-identity">
+      <a class="footer-brand" href="{% url 'home' %}" aria-label="Nhà trọ Minh Tâm — Trang chủ">
+        {% include '_logo.html' %}
+        <span><small>Nhà trọ</small><strong>Minh Tâm</strong></span>
+      </a>
+      <p class="footer-tagline">Nhà trọ ấm áp</p>
+      <address class="footer-contact" aria-label="Thông tin liên hệ">
+        {% if SITE_ADDRESS %}<div><i class="bi bi-geo-alt" aria-hidden="true"></i><span>{{ SITE_ADDRESS }}</span></div>{% endif %}
+        {% if SITE_PHONE %}<a href="{% if public_contacts.phone_url %}{{ public_contacts.phone_url }}{% else %}tel:{{ SITE_PHONE }}{% endif %}"><i class="bi bi-telephone" aria-hidden="true"></i><span>{{ SITE_PHONE }}</span></a>{% endif %}
+        {% if public_contacts.zalo_url %}<a href="{{ public_contacts.zalo_url }}" target="_blank" rel="noopener noreferrer"><i class="bi bi-chat-dots" aria-hidden="true"></i><span>Nhắn tin qua Zalo</span></a>{% endif %}
+        {% if public_contacts.messenger_url %}<a href="{{ public_contacts.messenger_url }}" target="_blank" rel="noopener noreferrer"><i class="bi bi-messenger" aria-hidden="true"></i><span>Nhắn tin qua Messenger</span></a>{% endif %}
+      </address>
+    </div>
+
+    <section class="footer-about" aria-labelledby="footerAboutTitle">
+      <h2 id="footerAboutTitle">Về chúng tôi</h2>
+      <p>Nhà trọ Minh Tâm là nơi ở dành cho bạn trong những ngày học tập và làm việc. Thông tin phòng, giá thuê và tiện ích được trình bày rõ ràng để bạn dễ tìm hiểu và lựa chọn.</p>
+      <nav class="footer-links" aria-label="Giới thiệu và chính sách">
+        <a href="{% url 'public_about' %}">Giới thiệu Minh Tâm</a>
+        <a href="{% url 'public_policies' %}#dat-phong">Chính sách đặt phòng</a>
+        <a href="{% url 'public_policies' %}#bao-mat">Bảo vệ thông tin cá nhân</a>
+        <a href="{% url 'public_policies' %}#ho-tro">Hỗ trợ và giải quyết phản ánh</a>
+      </nav>
+    </section>
+
+    <nav class="footer-quick" aria-labelledby="footerQuickTitle">
+      <h2 id="footerQuickTitle">Truy cập nhanh</h2>
+      <div class="footer-links">
+        <a href="{% url 'home' %}">Trang chủ</a>
+        <a href="{% url 'public_rooms' %}">Xem phòng</a>
+        <a href="{% url 'appointment_lookup' %}">Tra cứu lịch hẹn</a>
+        <a href="{% url 'reservation_lookup' %}">Tra cứu đặt phòng</a>
+        <a href="{% url 'public_policies' %}">Chính sách</a>
+      </div>
+    </nav>
+  </div>
+</footer>

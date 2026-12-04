@@ -4,7 +4,7 @@
   <title>{% block title %}{{ SITE_NAME }}{% endblock %}</title>
   {% include '_head.html' %}
   <meta name="description" content="{% block meta_description %}Tìm phòng trọ tại Minh Tâm. Xem giá, tiện ích và chọn lịch đến xem phòng trực tiếp.{% endblock %}">
-  <link href="{% static 'css/public.css' %}?v=20261203-5" rel="stylesheet">
+  <link href="{% static 'css/public.css' %}?v=20261204-1" rel="stylesheet">
   {% block extra_head %}{% endblock %}
 </head>
 <body class="pub-body">
@@ -39,12 +39,7 @@
   {% block content %}{% endblock %}
 </main>
 
-<footer class="pub-footer">
-  <div class="pub-container footer-layout">
-    <div><a class="footer-brand" href="{% url 'home' %}">Minh Tâm<span class="brand-dot">.</span></a><p>Một căn phòng nhỏ. Một cuộc sống ấm áp.</p></div>
-    <div class="footer-links"><a href="{% url 'public_about' %}">Về chúng tôi</a><a href="{% url 'public_policies' %}">Chính sách</a><a href="{% url 'public_rooms' %}">Tìm phòng trống</a><a href="{% url 'appointment_lookup' %}">Tra cứu lịch hẹn</a><span>{% if SITE_ADDRESS %}<i class="bi bi-geo-alt"></i> {{ SITE_ADDRESS }}{% endif %}{% if SITE_PHONE %} · <a href="tel:{{ SITE_PHONE }}">{{ SITE_PHONE }}</a>{% endif %}</span></div>
-  </div>
-</footer>
+{% include 'public/_footer.html' %}
 {% if not user.is_authenticated %}{% include 'accounts/_login_modal.html' %}{% endif %}
 {% include '_floating_contact.html' %}
 {% include '_scripts.html' %}
