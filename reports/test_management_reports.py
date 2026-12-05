@@ -156,7 +156,7 @@ class ManagementReportTests(SupportBase):
 
     def test_utility_report_keeps_metered_and_per_person_water_separate_and_missing_values_unknown(self):
         reading = UtilityReading.objects.create(room=self.room, contract=self.contract, month=self.today.month, year=self.today.year,
-            old_electric='100.2', new_electric='150.2')
+            old_electric='100.2', new_electric='150.2', whole_kwh=False)
         self.invoice.utility_reading = reading
         self.invoice.electric_unit_price = 3500
         self.invoice.save(update_fields=['utility_reading', 'electric_unit_price'])

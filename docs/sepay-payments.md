@@ -1,5 +1,15 @@
 # Thanh toán hóa đơn
 
+## Căn cứ tính điện
+
+Kỳ mới chốt chỉ số công tơ bằng số nguyên kWh: ghi phần nguyên, không làm tròn lên. Công tơ 1.611,9 được nhập là 1.611; điện tiêu thụ bằng chỉ số cuối trừ đầu kỳ. Biểu mẫu không nhận phần thập phân. Nếu kỳ trước hoặc chỉ số nhận phòng đang lưu phần lẻ, kỳ mới lấy phần nguyên của số đó làm đầu kỳ.
+
+Hóa đơn đã phát hành, khoản thanh toán và chỉ số làm căn cứ của chúng được giữ nguyên. Các bản in và báo cáo vẫn hiển thị đúng số lẻ khi xem chứng từ cũ. Nháp chưa phát hành được chuyển về phần nguyên, lưu lại số gốc để đối chiếu và tăng phiên bản để yêu cầu chủ trọ tải lại trước khi chốt. Tệp Excel hiển thị chỉ số mới không có đuôi `,0`, đồng thời giữ phần lẻ của dữ liệu cũ.
+
+Trước khi triển khai mã mới, chạy migration `rooms.0030` và `billing.0021` sau khi sao lưu. Migration chỉ bổ sung quy tắc cho chỉ số mới và chuẩn hóa nháp chưa phát hành; không tính lại tiền của hóa đơn cũ. Khi triển khai cloud, dùng `python scripts/cloud-manage.py migrate`, sau đó `python scripts/cloud-manage.py secure_cloud_database` trước khi đưa bản ứng dụng mới vào sử dụng.
+
+## Phương thức thanh toán
+
 Giao diện có hai phương thức: **Tiền mặt** và **Chuyển khoản**. Mặc định mở form tiền mặt. Chỉ khi chọn chuyển khoản mới tải QR; không có nút tự xác nhận thanh toán thành công.
 
 ## Khi chạy trên máy tính

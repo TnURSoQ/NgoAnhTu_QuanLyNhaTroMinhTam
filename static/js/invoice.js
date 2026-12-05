@@ -11,13 +11,10 @@
   const decimal = value => value === '' ? NaN : Number(value.replace(',', '.'));
   const electric = value => {
     let text = value.trim();
-    if (text.includes(',')) {
-      if (!/^(?:\d+|\d{1,3}(?:\.\d{3})+),\d$/.test(text)) return NaN;
-      text = text.replaceAll('.', '').replace(',', '.');
-    } else if (/^\d{1,3}(?:\.\d{3})+$/.test(text)) text = text.replaceAll('.', '');
-    if (!/^\d+(?:\.\d)?$/.test(text)) return NaN;
+    if (/^\d{1,3}(?:\.\d{3})+$/.test(text)) text = text.replaceAll('.', '');
+    if (!/^\d+$/.test(text)) return NaN;
     const number = Number(text);
-    return number <= 99999.9 ? number : NaN;
+    return number <= 99999 ? number : NaN;
   };
   function preview() {
     let total = money(field('room_fee').value), complete = true, invalid = false;
@@ -43,15 +40,15 @@
       if (invalidElectric || usage < 0) invalid = true;
       if (!Number.isFinite(usage)) complete = false;
       target.classList.toggle('text-danger', invalidElectric || Number.isFinite(usage) && usage < 0);
-      if (invalidElectric) target.textContent = 'Điện: 0–99.999,9 kWh, tối đa 1 số lẻ. Ví dụ: 1.611,1.';
+      if (invalidElectric) target.textContent = 'Điện: nhập số nguyên từ 0 đến 99.999 kWh, ví dụ 1.611. Không nhập phần thập phân.';
       else if (!Number.isFinite(usage)) target.textContent = 'Nhập đủ chỉ số để tính tiền.';
       else if (usage < 0) target.textContent = 'Chỉ số mới không được nhỏ hơn chỉ số cũ.';
       else {
-        const scale = utility === 'electric' ? 10 : 100;
+        const scale = utility === 'electric' ? 1 : 100;
         const usageUnits = Math.round(newValue * scale) - Math.round(oldValue * scale);
         const amount = Math.floor(usageUnits * rates[utility] / scale);
         total += amount;
-        target.textContent = fmt(usageUnits / scale, utility === 'electric' ? 1 : 2) + (utility === 'electric' ? ' kWh' : ' m³') + ' x ' +
+        target.textContent = fmt(usageUnits / scale, utility === 'electric' ? 0 : 2) + (utility === 'electric' ? ' kWh' : ' m³') + ' x ' +
           moneyFmt(rates[utility]) + ' đ = ' + moneyFmt(amount) + ' đ';
       }
     }

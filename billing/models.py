@@ -8,6 +8,7 @@ from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from django.utils import timezone
 from django.utils.formats import number_format
+from django.db.models.functions import Floor
 from .model_fields import ElectricMeterReadingField
 from .meters import electric_reading
 
@@ -48,11 +49,16 @@ class UtilityReading(models.Model):
     year = models.PositiveSmallIntegerField()
     old_electric = ElectricMeterReadingField()
     new_electric = ElectricMeterReadingField()
+    whole_kwh = models.BooleanField(default=True, db_default=False, editable=False)
     old_water = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(0)])
     new_water = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(0)])
 
     class Meta:
         constraints = [
+            models.CheckConstraint(
+                condition=(models.Q(whole_kwh=False) | models.Q(
+                    old_electric=Floor('old_electric'), new_electric=Floor('new_electric'))),
+                name='whole_kwh_reading_has_integer_indices'),
             models.UniqueConstraint(fields=['contract', 'month', 'year'],
                                     condition=models.Q(contract__isnull=False), name='unique_contract_period_reading'),
             models.UniqueConstraint(fields=['room', 'month', 'year'],
@@ -60,6 +66,9 @@ class UtilityReading(models.Model):
         ]
 
     def clean(self):
+        if self.whole_kwh:
+            self.old_electric = electric_reading(self.old_electric)
+            self.new_electric = electric_reading(self.new_electric)
         # Đúng theo đặc tả UC-06: chỉ số mới phải lớn hơn hoặc bằng chỉ số cũ
         if self.new_electric is not None and self.old_electric is not None \
                 and self.new_electric < self.old_electric:
@@ -70,6 +79,12 @@ class UtilityReading(models.Model):
 
     def electric_usage(self):
         return self.new_electric - self.old_electric
+
+    def save(self, *args, **kwargs):
+        if self.whole_kwh:
+            self.old_electric = electric_reading(self.old_electric)
+            self.new_electric = electric_reading(self.new_electric)
+        return super().save(*args, **kwargs)
 
     def water_usage(self):
         if self.new_water is not None and self.old_water is not None:
@@ -234,6 +249,9 @@ class InvoiceDraft(models.Model):
         ordering = ['contract__room__room_number', 'pk']
 
     def clean(self):
+        if not self.invoice_id:
+            self.old_electric = electric_reading(self.old_electric)
+            self.new_electric = electric_reading(self.new_electric)
         errors = {}
         for utility, label in [('electric', 'điện'), ('water', 'nước')]:
             if utility == 'water' and self.water_billing_method == WaterBillingMethod.PER_PERSON:
@@ -243,6 +261,12 @@ class InvoiceDraft(models.Model):
                 errors[f'new_{utility}'] = f'Chỉ số {label} mới không được nhỏ hơn chỉ số cũ.'
         if errors:
             raise ValidationError(errors)
+
+    def save(self, *args, **kwargs):
+        if not self.invoice_id:
+            self.old_electric = electric_reading(self.old_electric)
+            self.new_electric = electric_reading(self.new_electric)
+        return super().save(*args, **kwargs)
 
     @property
     def is_ready(self):

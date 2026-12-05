@@ -158,6 +158,8 @@ class Contract(models.Model):
                                                name='one_active_contract_per_room')]
 
     def save(self, *args, **kwargs):
+        from billing.meters import validate_electric_change
+        validate_electric_change(self, 'initial_electric', kwargs.get('update_fields'))
         if self.monthly_rent is None:
             self.monthly_rent = self.room.price
             if kwargs.get('update_fields') is not None:
@@ -206,6 +208,8 @@ class Contract(models.Model):
         return f'HD-{self.pk:04d}' if self.pk else 'HD-mới'
 
     def clean(self):
+        from billing.meters import validate_electric_change
+        validate_electric_change(self, 'initial_electric')
         if self.start_date and self.end_date and self.end_date < self.start_date:
             raise ValidationError('Ngày kết thúc không được trước ngày bắt đầu.')
 

@@ -56,17 +56,17 @@ class WholeDongPaymentTests(BillingBase):
         self.notice.refresh_from_db()
         self.assertEqual(self.notice.status, PaymentNotice.Status.CHO_XAC_NHAN)
 
-    def test_fractional_readings_produce_truncated_integer_fees(self):
+    def test_whole_electric_and_fractional_water_produce_integer_fees(self):
         self.contract.start_date = self.today.replace(month=1, day=1)
         self.contract.save()
         UtilityRate.objects.filter(pk=self.rate.pk).update(electric_price=3501, water_price=15001)
         invoice = self.create(month=1 if self.today.month != 1 else 2,
-                              old_electric=0, new_electric=Decimal('0.50'),
+                              old_electric=0, new_electric=Decimal('1'),
                               old_water=0, new_water=Decimal('0.25'))
-        self.assertEqual(invoice.electric_fee, 1750)
+        self.assertEqual(invoice.electric_fee, 3501)
         self.assertEqual(invoice.water_fee, 3750)
-        self.assertEqual(invoice.total_amount, 2605500)
-        self.assertEqual(invoice.utility_reading.new_electric, Decimal('0.50'))
+        self.assertEqual(invoice.total_amount, 2607251)
+        self.assertEqual(invoice.utility_reading.new_electric, Decimal('1'))
 
     def test_service_rejects_fractional_money(self):
         for action in [

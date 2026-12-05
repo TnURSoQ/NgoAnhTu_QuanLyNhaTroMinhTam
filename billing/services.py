@@ -11,6 +11,7 @@ from django.utils import timezone
 from accounts.permissions import is_owner
 from accounts.money import MAX_MONEY, whole_dong
 from accounts.text import normalize
+from .meters import electric_reading, whole_electric_baseline
 from rooms.display import representative_of
 from rooms.models import Contract, Room
 from .models import (BankAccount, Invoice, InvoiceDraft, InvoiceService, Payment, PaymentNotice, Service,
@@ -125,9 +126,9 @@ def utility_baseline(room_id, month, year, contract=None):
     contract = contract or room_contract(room_id, month, year)
     previous = previous_utility_reading(room_id, month, year, contract)
     if previous:
-        return previous.new_electric, previous.new_water, f'reading:{previous.pk}:{previous.new_electric}:{previous.new_water}'
+        return whole_electric_baseline(previous.new_electric), previous.new_water, f'whole:reading:{previous.pk}:{previous.new_electric}:{previous.new_water}'
     if contract and contract.initial_electric is not None:
-        return contract.initial_electric, contract.initial_water, f'handover:{contract.pk}:{contract.initial_electric}:{contract.initial_water}'
+        return whole_electric_baseline(contract.initial_electric), contract.initial_water, f'whole:handover:{contract.pk}:{contract.initial_electric}:{contract.initial_water}'
     return None, None, ''
 
 
@@ -149,6 +150,7 @@ def _store_reading(reading):
         for name in ('contract', 'room', 'old_electric', 'new_electric', 'old_water', 'new_water'):
             setattr(existing, name, getattr(reading, name))
         reading = existing
+    reading.whole_kwh = True
     reading.full_clean()
     reading.save()
     return reading
@@ -156,6 +158,8 @@ def _store_reading(reading):
 
 def _make_invoice(reading, *, room_fee=None, due_date=None, note='', service_items=None,
                   contract=None, unit_prices=None, water_billing_method=None, water_people_count=None):
+    reading.old_electric = electric_reading(reading.old_electric)
+    reading.new_electric = electric_reading(reading.new_electric)
     if contract is None:
         contract = room_contract(reading.room_id, reading.month, reading.year)
     if not contract or contract.room_id != reading.room_id:
@@ -232,6 +236,9 @@ def _make_invoice(reading, *, room_fee=None, due_date=None, note='', service_ite
 def create_invoice_from_reading(reading):
     """Giữ luồng lập hóa đơn trong quản trị, cùng quy tắc lưu đơn giá."""
     Room.objects.select_for_update().get(pk=reading.room_id)
+    if reading.pk and Invoice.objects.filter(utility_reading_id=reading.pk).exists():
+        raise ValidationError(['Chỉ số đã được dùng trong hóa đơn; không thể lập lại hoặc thay đổi căn cứ cũ.'])
+    reading.whole_kwh = True
     _period(reading.month, reading.year)
     if not reading.contract_id:
         reading.contract = room_contract(reading.room_id, reading.month, reading.year)
@@ -242,7 +249,7 @@ def create_invoice_from_reading(reading):
     if rate and rate.water_billing_method == WaterBillingMethod.PER_PERSON:
         reading.old_water = reading.new_water = None
     reading.full_clean()
-    reading.save(update_fields=['old_electric', 'old_water', 'new_water', 'contract'])
+    reading.save(update_fields=['old_electric', 'old_water', 'new_water', 'contract', 'whole_kwh'])
     return _make_invoice(reading, contract=reading.contract)
 
 

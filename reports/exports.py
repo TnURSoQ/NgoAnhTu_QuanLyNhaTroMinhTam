@@ -27,7 +27,7 @@ def report_excel(context):
                 elif isinstance(cell.value, date):
                     cell.number_format = 'dd/mm/yyyy'
                 elif isinstance(cell.value, Decimal) and name == 'Đối soát điện nước' and cell.column in (3, 4, 5):
-                    cell.number_format = '#,##0.0'
+                    cell.number_format = '#,##0' if cell.value == cell.value.to_integral_value() else '#,##0.0'
                 elif cell.column in money_columns and isinstance(cell.value, (int, Decimal)):
                     cell.number_format = '#,##0;[Red]-#,##0'
                 cell.alignment = Alignment(vertical='top', wrap_text=True)
