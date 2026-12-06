@@ -126,9 +126,12 @@ class ManagementReportTests(SupportBase):
         self.assertGreater(sum(row['value'] for row in report['charts']['rooms']), 0)
 
     def test_floor_filter_scopes_receipts_invoices_balances_rooms_and_exports(self):
-        self.room.floor = 0
+        from rooms.models import Floor
+        for number in (0,2):
+            Floor.objects.get_or_create(number=number)
+        self.room.floor_id = 0
         self.room.save(update_fields=['floor'])
-        self.other_room.floor = 2
+        self.other_room.floor_id = 2
         self.other_room.save(update_fields=['floor'])
         other_invoice = Invoice.objects.create(contract=self.other_contract, month=self.today.month, year=self.today.year,
             room_fee=500000, total_amount=500000, due_date=self.today)
@@ -142,7 +145,7 @@ class ManagementReportTests(SupportBase):
         self.assertEqual(context['period_draft_count'], 0)
         self.assertEqual(context['room_stats']['total'], 1)
         self.assertEqual(context['repair_stats']['total'], 1)
-        self.assertEqual({row['contract'].room.floor for row in context['cashbook']}, {0})
+        self.assertEqual({row['contract'].room.floor_id for row in context['cashbook']}, {0})
         self.assertEqual(context['period'].scope_label, 'Tầng 0')
         self.assertIn('floor=0', context['period'].query)
         params = {'year': self.today.year, 'month': self.today.month, 'floor': 0}

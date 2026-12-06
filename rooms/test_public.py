@@ -7,11 +7,12 @@ from django.utils import timezone
 
 from accounts.models import Tenant, User
 from . import services
-from .models import Room, ViewingAppointment
+from .models import Floor, Room, ViewingAppointment
 
 
 def room(no, price=2500000, status='trong', floor=1, people=2, amenities='', description=''):
-    return Room.objects.create(room_number=no, price=price, status=status, floor=floor,
+    level, _ = Floor.objects.get_or_create(number=floor)
+    return Room.objects.create(room_number=no, price=price, status=status, floor=level,
                                max_occupants=people, amenities=amenities, description=description)
 
 

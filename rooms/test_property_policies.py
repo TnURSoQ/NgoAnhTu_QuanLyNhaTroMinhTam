@@ -7,18 +7,20 @@ from django.urls import reverse
 from accounts.models import User
 from billing.models import Invoice,Payment
 from .forms import PropertyInfoForm,RoomForm
-from .models import PropertyInfo,Room
+from .models import Floor,PropertyInfo,Room
 
 
 @override_settings(PASSWORD_HASHERS=['django.contrib.auth.hashers.MD5PasswordHasher'])
 class PropertyPolicyTests(TestCase):
     def setUp(self):
+        for number in (2,3):
+            Floor.objects.get_or_create(number=number)
         self.owner=User.objects.create_user('facility-owner',role='owner')
         self.info,_=PropertyInfo.objects.update_or_create(pk=1,defaults=dict(access_type='elevator',fire_safety_ready=True,
             pets_allowed=True,shared_amenities='Chỗ để xe, Máy giặt chung'))
-        self.room=Room.objects.create(room_number='101',floor=1,price=2500000,
+        self.room=Room.objects.create(room_number='101',floor_id=1,price=2500000,
             amenities='Điều hòa, Bình nóng lạnh, Wifi, Giường, Tủ lạnh, Máy giặt')
-        self.other=Room.objects.create(room_number='201',floor=2,price=2700000,amenities='Ban công')
+        self.other=Room.objects.create(room_number='201',floor_id=2,price=2700000,amenities='Ban công')
 
     def payload(self,**changes):
         return {'access_type':'elevator','fire_safety_ready':'true','pets_allowed':'true',

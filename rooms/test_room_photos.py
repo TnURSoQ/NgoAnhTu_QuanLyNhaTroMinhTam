@@ -45,7 +45,7 @@ class RoomPhotoTests(TestCase):
 
     def room_data(self, room=None, **changes):
         room = room or self.room
-        values = {'room_number': room.room_number, 'floor': room.floor, 'area': room.area or '',
+        values = {'room_number': room.room_number, 'floor': room.floor_id, 'area': room.area or '',
                   'max_occupants': room.max_occupants, 'price': str(room.price), 'status': room.status,
                   'amenities': room.amenities, 'description': room.description}
         values.update(changes)

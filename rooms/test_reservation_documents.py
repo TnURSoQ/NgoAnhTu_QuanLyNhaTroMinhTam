@@ -9,7 +9,7 @@ from django.utils import timezone
 from accounts.models import User
 from billing.models import BankAccount
 from billing.sepay import receive_event
-from .models import ReservationEntry, Room
+from .models import Floor, ReservationEntry, Room
 from . import reservations as service
 
 
@@ -17,9 +17,10 @@ from . import reservations as service
                    PASSWORD_HASHERS=['django.contrib.auth.hashers.MD5PasswordHasher'])
 class ReservationDocumentTests(TestCase):
     def setUp(self):
+        Floor.objects.get_or_create(number=5)
         self.owner = User.objects.create_user('document-owner', role='owner', first_name='Chủ trọ')
         self.tenant = User.objects.create_user('document-tenant', role='tenant')
-        self.room = Room.objects.create(room_number='501', floor=5, price=2700000)
+        self.room = Room.objects.create(room_number='501', floor_id=5, price=2700000)
         BankAccount.objects.create(bank_name='MB', account_number='123456789', account_holder='CHU TRO')
         self.booking = service.create_reservation(self.room, guest_name='Khách đặt phòng',
             phone='0900000001', email='guest@example.com', accepted=True)

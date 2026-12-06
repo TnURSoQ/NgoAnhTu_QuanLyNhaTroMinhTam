@@ -6,7 +6,7 @@ from django.urls import reverse
 
 from accounts.models import Tenant, User
 from billing.models import Invoice, Payment
-from .models import Contract, ContractTenant, Room
+from .models import Contract, ContractTenant, Floor, Room
 
 
 def rent(room, cccd, name, end=None):
@@ -20,6 +20,8 @@ def rent(room, cccd, name, end=None):
 
 class RoomOwnerBase(TestCase):
     def setUp(self):
+        for number in (1, 2, 3):
+            Floor.objects.get_or_create(number=number)
         User.objects.create_user('chutro', password='pw12345!', role=User.Role.OWNER)
 
     def login_owner(self):
@@ -112,7 +114,7 @@ class RoomCreateUpdateTests(RoomOwnerBase):
             'room_number': '101', 'floor': 3, 'max_occupants': 2, 'price': '2.800.000', 'status': 'bao_tri'})
         room.refresh_from_db()
         self.assertEqual(room.price, Decimal('2800000'))
-        self.assertEqual(room.floor, 3)
+        self.assertEqual(room.floor_id, 3)
         self.assertEqual(room.status, 'bao_tri')
 
     def test_status_locked_while_room_has_active_contract(self):
@@ -134,9 +136,9 @@ class RoomCreateUpdateTests(RoomOwnerBase):
 class RoomListTests(RoomOwnerBase):
     def setUp(self):
         super().setUp()
-        self.r101 = Room.objects.create(room_number='101', price=2500000, floor=1, area=20)
-        self.r102 = Room.objects.create(room_number='102', price=2300000, floor=1)
-        self.r201 = Room.objects.create(room_number='201', price=2800000, floor=2, status='bao_tri')
+        self.r101 = Room.objects.create(room_number='101', price=2500000, floor_id=1, area=20)
+        self.r102 = Room.objects.create(room_number='102', price=2300000, floor_id=1)
+        self.r201 = Room.objects.create(room_number='201', price=2800000, floor_id=2, status='bao_tri')
         rent(self.r101, '001', 'Nguyễn Minh An')
         self.login_owner()
 
@@ -180,7 +182,7 @@ class RoomListTests(RoomOwnerBase):
 
 class RoomDetailTests(RoomOwnerBase):
     def test_detail_with_contract_and_invoice(self):
-        room = Room.objects.create(room_number='101', price=Decimal('2500000'), floor=1, area=20, max_occupants=2)
+        room = Room.objects.create(room_number='101', price=Decimal('2500000'), floor_id=1, area=20, max_occupants=2)
         _, contract = rent(room, '001', 'Nguyễn Minh An')
         inv = Invoice.objects.create(contract=contract, month=10, year=2026, room_fee=Decimal('2500000'),
                                      total_amount=Decimal('2835000'), due_date=date(2026, 10, 5))

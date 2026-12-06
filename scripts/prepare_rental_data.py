@@ -158,7 +158,7 @@ def build_database(target, snapshot):
     from billing.models import (BankAccount, Invoice, InvoiceDraft, InvoiceService, Payment,
                                 PaymentNotice, Service, UtilityRate, UtilityReading)
     from rooms.models import (AppointmentCalendar, CheckoutRecord, CoOccupantRequest, Contract,
-                              ContractTenant, DepositEntry, PropertyInfo, Room, RoomPhoto, ViewingAppointment)
+                              ContractTenant, DepositEntry, Floor, PropertyInfo, Room, RoomPhoto, ViewingAppointment)
     from support.models import Announcement, MaintenanceRequest
     from accounts.text import normalize
     from accounts.money import whole_dong
@@ -199,9 +199,10 @@ def build_database(target, snapshot):
         rooms = {}
         prices = [2500000, 2700000, 2900000, 2600000]
         for floor in range(1, 5):
+            Floor.objects.get_or_create(number=floor)
             for number in range(1, 5):
                 code = str(floor * 100 + number)
-                rooms[code] = Room.objects.create(room_number=code, floor=floor, area=22 + number * 2,
+                rooms[code] = Room.objects.create(room_number=code, floor_id=floor, area=22 + number * 2,
                     max_occupants=2 if number < 3 else 3, price=prices[number - 1] + (floor - 1) * 50000,
                     amenities='Gác lửng, Nhà vệ sinh riêng, Kệ bếp, Cửa sổ' +
                               (', Điều hòa' if number == 3 else ''),
@@ -558,7 +559,7 @@ def export_workbook(folder, today, first):
     rooms = list(Room.objects.order_by('floor', 'room_number'))
     sheet('Tiện ích nhà trọ', ['Tiện ích chung'], [[name] for name in PropertyInfo.current().amenity_list])
     sheet('Phòng', ['Phòng', 'Tầng', 'Diện tích (m²)', 'Sức chứa', 'Giá niêm yết (đ)', 'Trạng thái', 'Tiện ích', 'Mô tả', 'Số ảnh'],
-        [[r.room_number, r.floor, r.area, r.max_occupants, r.price, r.get_status_display(), r.amenities, r.description, r.photos.count()] for r in rooms])
+        [[r.room_number, r.floor_id, r.area, r.max_occupants, r.price, r.get_status_display(), r.amenities, r.description, r.photos.count()] for r in rooms])
     people = list(Tenant.objects.order_by('pk'))
     sheet('Hồ sơ người thuê', ['Họ và tên', 'Số căn cước', 'Ngày sinh', 'Giới tính', 'Quốc tịch', 'Điện thoại', 'Email', 'Nghề nghiệp', 'Quê quán', 'Nơi sinh', 'Nơi đăng ký khai sinh', 'Địa chỉ thường trú', 'Ngày cấp', 'Ngày hết hạn', 'Nơi cấp', 'Phòng', 'Vai trò', 'Tình trạng'],
         [[p.full_name, p.id_card_number, p.date_of_birth, p.get_gender_display(), p.nationality, p.phone, p.email, p.occupation,

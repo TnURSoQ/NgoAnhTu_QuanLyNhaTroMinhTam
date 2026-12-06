@@ -108,7 +108,7 @@ def report_excel(context):
         [[r['contract'].room.room_number, r['contract'].display_code, r['contract'].get_status_display(),
           r['tenant'].full_name if r['tenant'] else '', r['contract'].agreed_deposit, r['held'], r['shortfall'], r['debt'], r['drafts']] for r in context['deposit_contracts']], range(5, 9))
     sheet('Phòng và hợp đồng', ['Phòng', 'Tầng', 'Tình trạng', 'Số người', 'Giá thuê / tháng (đ)', 'Hợp đồng', 'Người đại diện', 'Ngày bắt đầu', 'Ngày hết hạn', 'Điện thoại'],
-        [[r['room'].room_number, r['room'].floor, r['label'], r['people'], r['rent'],
+        [[r['room'].room_number, r['room'].floor_id, r['label'], r['people'], r['rent'],
           r['contract'].display_code if r['contract'] else '', r['tenant'].full_name if r['tenant'] else '',
           r['contract'].start_date if r['contract'] else None, r['contract'].end_date if r['contract'] else None,
           r['tenant'].phone if r['tenant'] else ''] for r in context['room_rows']], (5,))

@@ -11,7 +11,7 @@ from django.utils import timezone
 from accounts.models import User
 from billing.models import Invoice, Payment
 from billing.services import record_payment, void_payment
-from rooms.models import Room, RoomReservation, ViewingAppointment
+from rooms.models import Floor, Room, RoomReservation, ViewingAppointment
 from support.models import MaintenanceRequest
 from .overview import collection_chart
 from .services import ReportPeriod
@@ -74,10 +74,12 @@ class OperationalOverviewTests(TestCase):
         self.assertNotContains(response,'Khách đã hủy')
 
     def test_floor_links_and_empty_states_use_actual_room_status(self):
-        self.room.floor=2
+        for number in (2,3):
+            Floor.objects.get_or_create(number=number)
+        self.room.floor_id=2
         self.room.save(update_fields=['floor'])
-        Room.objects.create(room_number='B02',floor=2,price=1,status='trong')
-        Room.objects.create(room_number='C03',floor=3,price=1,status='bao_tri')
+        Room.objects.create(room_number='B02',floor_id=2,price=1,status='trong')
+        Room.objects.create(room_number='C03',floor_id=3,price=1,status='bao_tri')
         response=self.client.get(reverse('owner_dashboard'))
         self.assertEqual(response.context['occupancy_pct'],33.3)
         self.assertEqual(response.context['floor_rows'][0]['empty'],1)

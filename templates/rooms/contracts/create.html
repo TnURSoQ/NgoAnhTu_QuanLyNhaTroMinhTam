@@ -23,7 +23,7 @@
     <select name="room" class="form-select {% if form.room.errors %}is-invalid{% endif %}" aria-label="Phòng">
       <option value="">— Chọn phòng —</option>
       {% for r in form.fields.room.queryset %}
-      <option value="{{ r.pk }}" {% if form.room.value|stringformat:"s" == r.pk|stringformat:"s" %}selected{% endif %}>Phòng {{ r.room_number }} · Tầng {{ r.floor }} · {{ r.price|floatformat:"0g" }} đ/tháng · tối đa {{ r.max_occupants }} người</option>
+      <option value="{{ r.pk }}" {% if form.room.value|stringformat:"s" == r.pk|stringformat:"s" %}selected{% endif %}>Phòng {{ r.room_number }} · Tầng {{ r.floor_id }} · {{ r.price|floatformat:"0g" }} đ/tháng · tối đa {{ r.max_occupants }} người</option>
       {% endfor %}
     </select>
     {% for e in form.room.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}

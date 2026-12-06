@@ -5,7 +5,7 @@
 <h2>Thông tin khách và phòng</h2>
 <table class="reservation-document-table"><tbody>
   <tr><th>Khách đặt</th><td>{{ booking.guest_name }}</td></tr><tr><th>Số điện thoại</th><td>{{ booking.phone }}</td></tr><tr><th>Email</th><td>{{ booking.email }}</td></tr>
-  <tr><th>Phòng</th><td>P.{{ booking.room.room_number }} · Tầng {{ booking.room.floor }}</td></tr><tr><th>Giá thuê đã báo</th><td>{{ booking.quoted_monthly_rent|floatformat:'0g' }} đ/tháng</td></tr>
+  <tr><th>Phòng</th><td>P.{{ booking.room.room_number }} · Tầng {{ booking.room.floor_id }}</td></tr><tr><th>Giá thuê đã báo</th><td>{{ booking.quoted_monthly_rent|floatformat:'0g' }} đ/tháng</td></tr>
   <tr><th>Trạng thái đặt phòng</th><td>{{ booking.get_status_display }}</td></tr><tr><th>Trạng thái cọc</th><td>{{ booking.get_settlement_display }}</td></tr>
   <tr><th>Hạn thanh toán cọc</th><td>{{ booking.payment_deadline|date:'H:i d/m/Y'|default:'Sau khi được duyệt' }}</td></tr><tr><th>Thời gian nhận đủ cọc</th><td>{{ booking.paid_at|date:'H:i d/m/Y'|default:'Chưa nhận đủ cọc' }}</td></tr>
   <tr><th>Hạn nhận phòng</th><td>{{ booking.hold_until|date:'H:i d/m/Y'|default:'Chưa giữ phòng' }}</td></tr><tr><th>Thời gian đến nhận phòng</th><td>{{ booking.arrived_at|date:'H:i d/m/Y'|default:'Chưa ghi nhận' }}</td></tr>

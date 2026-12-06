@@ -263,14 +263,15 @@ class StorageTests(SimpleTestCase):
 class DeploymentCommandTests(TestCase):
     def data_package(self, directory, count=1):
         folder = Path(directory)
-        data = [{'model': 'rooms.room', 'pk': 17, 'fields': {
+        data = [{'model': 'rooms.floor', 'pk': 5, 'fields': {}},
+                {'model': 'rooms.room', 'pk': 17, 'fields': {
             'room_number': 'PKG17', 'floor': 5, 'area': '28.00', 'price': 2500000,
             'max_occupants': 2, 'description': '', 'amenities': '', 'status': 'bao_tri',
         }}]
         raw = json.dumps(data).encode()
         (folder / 'data.json').write_bytes(raw)
         (folder / 'manifest.json').write_text(json.dumps({'version': 1,
-            'data_sha256': hashlib.sha256(raw).hexdigest(), 'counts': {'rooms.room': count}, 'files': []}), encoding='utf-8')
+            'data_sha256': hashlib.sha256(raw).hexdigest(), 'counts': {'rooms.room': count, 'rooms.floor': 1}, 'files': []}), encoding='utf-8')
         return folder
 
     def test_import_preserves_room_state_and_primary_key(self):
@@ -280,6 +281,16 @@ class DeploymentCommandTests(TestCase):
             folder = self.data_package(directory)
             call_command('import_deployment', folder, confirm_empty_target=True, stdout=io.StringIO())
         self.assertEqual(Room.objects.get(pk=17).status, 'bao_tri')
+        self.assertEqual(Room.objects.get(pk=17).floor.number, 5)
+
+    def test_import_protects_existing_registered_floors(self):
+        from rooms.models import Floor
+        Floor.objects.create(number=5)
+        with TemporaryDirectory() as directory, patch(
+                'operations.management.commands.import_deployment.connection', SimpleNamespace(vendor='postgresql')):
+            with self.assertRaisesMessage(CommandError, 'đã có dữ liệu'):
+                call_command('import_deployment', self.data_package(directory), confirm_empty_target=True)
+        self.assertTrue(Floor.objects.filter(number=5).exists())
 
     def test_import_rejects_nonempty_target(self):
         from rooms.models import Room

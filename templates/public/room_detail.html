@@ -17,7 +17,7 @@
       <div class="section-head"><h2>Thông tin phòng</h2></div>
       <div class="info-row"><span>Diện tích</span><strong>{% if room.area %}{{ room.area|floatformat:"-2" }} m²{% else %}-{% endif %}</strong></div>
       <div class="info-row"><span>Sức chứa tối đa</span><strong>{{ room.max_occupants }} người</strong></div>
-      <div class="info-row"><span>Vị trí</span><strong>Tầng {{ room.floor }}</strong></div>
+      <div class="info-row"><span>Vị trí</span><strong>Tầng {{ room.floor_id }}</strong></div>
       <div class="info-row"><span>Giá thuê</span><strong>{{ room.price|floatformat:"0g" }} đ/tháng</strong></div>
       {% if utility_rate %}<div class="info-row"><span>Điện</span><strong>{{ utility_rate.electric_price|floatformat:'0g' }} đ/kWh</strong></div><div class="info-row"><span>Nước</span><strong>{{ utility_rate.water_price|floatformat:'0g' }} {{ utility_rate.water_unit_label }}</strong></div><p class="small text-muted mt-2">Điện tính theo chỉ số sử dụng thực tế. {% if utility_rate.water_billing_method == 'per_person' %}Tiền nước tính theo số người ở, thu trọn tháng.{% else %}Nước tính theo chỉ số công tơ.{% endif %} Đơn giá đang áp dụng từ {{ utility_rate.effective_date|date:'d/m/Y' }}.</p>{% else %}<p class="small text-muted mt-2">Đơn giá điện nước đang được cập nhật; vui lòng hỏi chủ trọ trước khi quyết định thuê.</p>{% endif %}
       {% if public_services %}<h3 class="h6 mt-3">Các dịch vụ có thể đăng ký</h3>{% for service in public_services %}<div class="info-row"><span>{{ service.name }}</span><strong>{{ service.unit_price|floatformat:'0g' }} đ/phòng/tháng</strong></div>{% endfor %}<p class="small text-muted mt-2 mb-0">Phí dịch vụ tính theo phòng mỗi tháng, chỉ thu các dịch vụ đã đăng ký trong hợp đồng.</p>{% endif %}

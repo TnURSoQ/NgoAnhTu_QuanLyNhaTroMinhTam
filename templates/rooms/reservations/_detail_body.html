@@ -3,7 +3,7 @@
   <div class="reservation-detail-grid">
     {% if booking.planned_arrival_at %}<div class="reservation-detail-cell"><span>Dự kiến nhận phòng</span><strong>{{ booking.planned_arrival_at|date:'H:i · d/m/Y' }}</strong>{% if booking.approved_at %}<small>Đã duyệt: {{ booking.approved_at|date:'H:i d/m/Y' }}</small>{% endif %}</div>{% endif %}
     {% if booking.status == 'awaiting' %}<div class="reservation-detail-cell"><span>Hạn duyệt thời hạn</span><strong>{{ booking.approval_deadline|date:'H:i · d/m/Y' }}</strong><small>Chưa nhận cọc; chưa giữ phòng.</small></div>{% endif %}
-    <div class="reservation-detail-cell"><span>Phòng đặt</span><strong>P.{{ booking.room.room_number }}</strong><small>Tầng {{ booking.room.floor }}{% if booking.room.area %} · {{ booking.room.area|floatformat:'-2' }} m²{% endif %} · Tối đa {{ booking.room.max_occupants }} người</small></div>
+    <div class="reservation-detail-cell"><span>Phòng đặt</span><strong>P.{{ booking.room.room_number }}</strong><small>Tầng {{ booking.room.floor_id }}{% if booking.room.area %} · {{ booking.room.area|floatformat:'-2' }} m²{% endif %} · Tối đa {{ booking.room.max_occupants }} người</small></div>
     <div class="reservation-detail-cell"><span>Giá thuê đã báo</span><strong>{{ booking.quoted_monthly_rent|floatformat:'0g' }}đ/tháng</strong></div>
     <div class="reservation-detail-cell"><span>Ngày đặt phòng</span><strong>{{ booking.created_at|date:'H:i · d/m/Y' }}</strong></div>
     <div class="reservation-detail-cell"><span>Hạn thanh toán cọc</span><strong>{{ booking.payment_deadline|date:'H:i · d/m/Y'|default:'Sau khi được duyệt' }}</strong></div>

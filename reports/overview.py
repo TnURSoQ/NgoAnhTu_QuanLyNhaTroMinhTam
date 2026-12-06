@@ -67,7 +67,7 @@ def room_overview():
     for room in Room.objects.all():
         key='da_dat' if room.is_reserved else room.status
         stats[key]+=1
-        floors[room.floor][key]+=1
+        floors[room.floor_id][key]+=1
     total = sum(stats.values())
     status_rows = []
     for key, label, color in [('dang_thue', 'Đang thuê', 'occupied'), ('trong', 'Còn trống', 'vacant'), ('bao_tri', 'Đang sửa chữa', 'repair'),('da_dat','Đã được đặt','reserved')]:

@@ -90,8 +90,9 @@ class RoomForm(BootstrapFormMixin, forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields['floor'].widget = forms.Select(attrs={'class': 'form-select'}, choices=[
-            (number, f'Tầng {number}') for number in (Floor.available_numbers() or [1])])
+        self.fields['floor'].queryset = Floor.objects.order_by('number')
+        self.fields['floor'].widget.attrs['class'] = 'form-select'
+        self.fields['floor'].error_messages['invalid_choice'] = 'Tầng đã chọn không tồn tại. Vui lòng chọn lại.'
         self.fields['amenity_choices'].widget.attrs['class'] = ''
         amenities = self.instance.amenity_list if self.instance.pk else []
         self.initial.setdefault('amenity_choices', [name for name in amenities if name in ROOM_AMENITIES])

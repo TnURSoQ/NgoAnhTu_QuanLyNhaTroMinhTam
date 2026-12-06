@@ -49,7 +49,7 @@ def _room_context(request):
         room.listing_amenities = amenity_names(','.join(room.amenity_list + property_info.amenity_list))
     total_free = sum(not room.is_reserved for room in rooms)
     starting_price = min((room.price for room in rooms), default=None)
-    floors = sorted({r.floor for r in rooms})
+    floors = sorted({r.floor_id for r in rooms})
     capacities = sorted({1, 2, 3, 4} | {r.max_occupants for r in rooms})
     private_amenities = sorted({a for room in rooms for a in room.amenity_list}, key=lambda name: (normalize(name), name))
     amenities = sorted({a for room in rooms for a in room.listing_amenities}, key=lambda name: (normalize(name), name))
@@ -76,7 +76,7 @@ def _room_context(request):
         amenity = ''
 
     if floor is not None:
-        rooms = [r for r in rooms if r.floor == floor]
+        rooms = [r for r in rooms if r.floor_id == floor]
     if people:
         rooms = [r for r in rooms if r.max_occupants >= people]
     if price:

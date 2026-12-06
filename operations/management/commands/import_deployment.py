@@ -28,10 +28,11 @@ class Command(BaseCommand):
                 raise ValueError
         except (OSError, ValueError, KeyError):
             raise CommandError('Gói dữ liệu thiếu hoặc không khớp mã kiểm tra.')
-        from rooms.models import AppointmentCalendar, AppointmentEmail, PropertyInfo, ReservationEvent
+        from rooms.models import AppointmentCalendar, AppointmentEmail, Floor, PropertyInfo, ReservationEvent
         models = [model for label in APP_LABELS for model in apps.get_app_config(label).get_models()]
         with transaction.atomic():
-            populated = any(model.objects.exists() for model in models if model not in (AppointmentCalendar, PropertyInfo))
+            populated = any(model.objects.exists() for model in models if model not in (AppointmentCalendar, Floor, PropertyInfo))
+            populated |= Floor.objects.exclude(number=1).exists()
             populated |= AppointmentCalendar.objects.exclude(pk=1, revision=0).exists()
             populated |= PropertyInfo.objects.exclude(
                 pk=1, shared_amenities='', access_type='', fire_safety_ready__isnull=True,
@@ -39,6 +40,8 @@ class Command(BaseCommand):
             ).exists()
             if populated:
                 raise CommandError('Cơ sở dữ liệu đích đã có dữ liệu. Không nhập đè hoặc xóa dữ liệu hiện có.')
+            # The floor migration seeds floor 1; the package supplies its own floors.
+            Floor.objects.filter(number=1).delete()
             call_command('loaddata', str(fixture), verbosity=0)
             for label, expected in manifest['counts'].items():
                 if apps.get_model(label).objects.count() != expected:

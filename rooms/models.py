@@ -71,10 +71,7 @@ class Floor(models.Model):
 
     @classmethod
     def available_numbers(cls):
-        # Include legacy rooms without changing their floor values or requiring rooms
-        # to be created just to keep an empty floor visible in management.
-        return sorted(set(cls.objects.values_list('number', flat=True)) |
-                      set(Room.objects.values_list('floor', flat=True)))
+        return list(cls.objects.order_by('number').values_list('number', flat=True))
 
     def __str__(self):
         return f'Tầng {self.number}'
@@ -87,7 +84,10 @@ class Room(models.Model):
         BAO_TRI = 'bao_tri', 'Đang sửa chữa'
 
     room_number = models.CharField(max_length=10, unique=True)
-    floor = models.PositiveSmallIntegerField(default=1)
+    floor = models.ForeignKey(
+        Floor, to_field='number', db_column='floor', on_delete=models.PROTECT,
+        related_name='rooms', default=1, verbose_name='Tầng',
+    )
     area = models.DecimalField(max_digits=5, decimal_places=2, blank=True, null=True)
     price = DongField()
     max_occupants = models.PositiveIntegerField(default=1)

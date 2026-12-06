@@ -39,7 +39,7 @@
       <div class="d-flex justify-content-between align-items-start">
         <div>
           <h3 class="room-no">P.{{ i.room.room_number }}</h3>
-          <div class="room-meta">{% if i.room.area %}{{ i.room.area|floatformat:"-2" }} m² · {% endif %}Tối đa {{ i.room.max_occupants }} người · Tầng {{ i.room.floor }}</div>
+          <div class="room-meta">{% if i.room.area %}{{ i.room.area|floatformat:"-2" }} m² · {% endif %}Tối đa {{ i.room.max_occupants }} người · Tầng {{ i.room.floor_id }}</div>
         </div>
         <span class="pill pill-{{ i.tone }}">{{ i.label }}</span>
       </div>

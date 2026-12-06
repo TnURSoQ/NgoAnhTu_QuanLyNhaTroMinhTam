@@ -47,7 +47,7 @@ def export_identities(request):
     if form.cleaned_data['action'] == 'excel':
         return _excel(rows)
     order = {'dang_thue': 0, 'da_tra': 1, 'chua_thue': 2}
-    rows.sort(key=lambda row: (order[row['state']], row['room'].floor if row['room'] else 0,
+    rows.sort(key=lambda row: (order[row['state']], row['room'].floor_id if row['room'] else 0,
         row['room'].room_number if row['room'] else '', row['tenant'].full_name, row['tenant'].pk))
     groups = OrderedDict()
     for row in rows:

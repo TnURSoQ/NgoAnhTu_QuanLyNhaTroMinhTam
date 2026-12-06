@@ -9,7 +9,7 @@ from django.utils import timezone
 from accounts.models import Tenant, User
 from billing.models import Invoice, Payment
 from . import services
-from .models import CheckoutRecord, Contract, ContractRenewal, ContractTenant, Room
+from .models import CheckoutRecord, Contract, ContractRenewal, ContractTenant, Floor, Room
 
 
 def make_tenant(cccd, name):
@@ -17,7 +17,8 @@ def make_tenant(cccd, name):
 
 
 def make_room(no, price=2000000, max_occupants=2, status='trong', floor=1):
-    return Room.objects.create(room_number=no, price=price, max_occupants=max_occupants, status=status, floor=floor)
+    level, _ = Floor.objects.get_or_create(number=floor)
+    return Room.objects.create(room_number=no, price=price, max_occupants=max_occupants, status=status, floor=level)
 
 
 def make_contract(room, tenants, start=None, end=None, deposit=2000000):

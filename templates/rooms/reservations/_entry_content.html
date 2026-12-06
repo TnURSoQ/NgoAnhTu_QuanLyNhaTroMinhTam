@@ -14,7 +14,7 @@
 <h2 class="reservation-document-title">Thông tin đặt phòng liên quan</h2>
 <table class="reservation-document-table"><tbody>
   <tr><th scope="row">Mã đặt</th><td>{{ booking.code }}</td></tr>
-  <tr><th scope="row">Phòng</th><td>P.{{ booking.room.room_number }} · Tầng {{ booking.room.floor }}</td></tr>
+  <tr><th scope="row">Phòng</th><td>P.{{ booking.room.room_number }} · Tầng {{ booking.room.floor_id }}</td></tr>
   <tr><th scope="row">Khách đặt</th><td>{{ booking.guest_name }}</td></tr>
   <tr><th scope="row">Số điện thoại</th><td>{{ booking.phone }}</td></tr>
   <tr><th scope="row">Email</th><td>{{ booking.email }}</td></tr>

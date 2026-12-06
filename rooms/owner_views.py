@@ -60,7 +60,7 @@ def room_list(request):
         shown = [i for i in shown if (i['room'].is_reserved if status=='da_dat' else
                                       i['room'].status==status and not i['room'].is_reserved)]
     if floor is not None:
-        shown = [i for i in shown if i['room'].floor == floor]
+        shown = [i for i in shown if i['room'].floor_id == floor]
     if q:
         nq = normalize(q)
 
@@ -74,7 +74,7 @@ def room_list(request):
     return render(request, 'rooms/room_list.html', {
         'items': shown, 'counts': counts, 'floors': floors,
         'status': status, 'floor': floor, 'q': q,
-        'empty_floor': floor in floors and not any(i['room'].floor == floor for i in items),
+        'empty_floor': floor in floors and not any(i['room'].floor_id == floor for i in items),
     })
 
 
