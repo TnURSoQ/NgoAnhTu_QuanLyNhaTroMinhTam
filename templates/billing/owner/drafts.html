@@ -15,8 +15,6 @@
 {% endif %}
 {% if missing_rate %}<div class="alert alert-warning">Một số phòng chưa có đơn giá điện nước. <a href="{% url 'billing_settings' %}">Thêm đơn giá</a> rồi tải lại bảng để tiếp tục.</div>{% endif %}
 {% if rows %}
-<p class="small text-muted">Chỉ ghi phần nguyên của công tơ, từ 0 đến 99.999 kWh. Ví dụ: công tơ 1.611,9 thì nhập 1.611; không làm tròn lên.</p>
-<p class="small text-muted">Chỉ số điện cũ lấy từ kỳ trước hoặc lúc nhận phòng. Nước thu đủ tháng theo số người chủ trọ chốt; không chia theo ngày. Kiểm tra số người trước khi phát hành. Đơn giá và dịch vụ được giữ theo bản nháp.</p>
 <form method="post" id="draftsForm" novalidate>{% csrf_token %}
   <input type="hidden" name="month" value="{{ month }}"><input type="hidden" name="year" value="{{ year }}">
   <div class="mb-3"><label class="d-inline-flex align-items-center gap-2"><input type="checkbox" id="selectAllDrafts" class="form-check-input"> Chọn tất cả phòng trong bảng</label></div>
